@@ -255,13 +255,15 @@ function externalStateCounts(s) {
 }
 function applyExternalState(s) {
   lamha = (s.lamha && s.lamha.users && Array.isArray(s.lamha.posts)) ? s.lamha
-    : { users: {}, posts: [], messages: [], supportTickets: [], supportOwnerHash: '', adminOwnerHash: '', moderationLog: [], moderationSettings: { enabled: true, autoBan: true }, sessions: {} };
+    : { users: {}, posts: [], messages: [], supportTickets: [], supportOwnerHash: '', adminOwnerHash: '', moderationLog: [], moderationSettings: { enabled: true, autoBan: true }, sessions: {}, banRegistry: {}, revokedSessions: {} };
   if (!Array.isArray(lamha.messages)) lamha.messages = [];
   if (!Array.isArray(lamha.supportTickets)) lamha.supportTickets = [];
   if (!Array.isArray(lamha.moderationLog)) lamha.moderationLog = [];
 if (!Array.isArray(lamha.liveHistory)) lamha.liveHistory = [];
 if (!Array.isArray(lamha.liveHistory)) lamha.liveHistory = [];
   if (!lamha.sessions || typeof lamha.sessions !== 'object') lamha.sessions = {};
+  if (!lamha.banRegistry || typeof lamha.banRegistry !== 'object') lamha.banRegistry = {};
+  if (!lamha.revokedSessions || typeof lamha.revokedSessions !== 'object') lamha.revokedSessions = {};
   lamhaSessions.clear();
   for (const [k, v] of Object.entries(lamha.sessions)) lamhaSessions.set(k, v);
   externalStatus.revision = Number(s.revision) || 0;
@@ -422,7 +424,7 @@ const LAMHA_MEDIA_BUDGET_BYTES = Number(process.env.LAMHA_EXTERNAL_MEDIA_BUDGET_
   ? Number(process.env.LAMHA_EXTERNAL_MEDIA_BUDGET_BYTES)
   : (externalConfigured ? Math.floor(4.5 * 1024 * 1024 * 1024) : 512 * 1024 * 1024);
 const LAMHA_VIDEO_TYPES = new Set(['video/mp4','video/webm','video/quicktime','video/3gpp','video/x-m4v','video/mpeg']);
-let lamha = { users: {}, posts: [], messages: [], supportTickets: [], supportOwnerHash: '', adminOwnerHash: '', moderationLog: [], moderationSettings: { enabled: true, autoBan: true } };
+let lamha = { users: {}, posts: [], messages: [], supportTickets: [], supportOwnerHash: '', adminOwnerHash: '', moderationLog: [], moderationSettings: { enabled: true, autoBan: true }, sessions: {}, banRegistry: {}, revokedSessions: {} };
 try { const p = JSON.parse(fs.readFileSync(LAMHA_FILE, 'utf8')); if (p && p.users && Array.isArray(p.posts)) lamha = p; } catch (e) {}
 if (!Array.isArray(lamha.messages)) lamha.messages = [];
 if (!Array.isArray(lamha.supportTickets)) lamha.supportTickets = [];
@@ -437,6 +439,8 @@ lamha.posts = lamha.posts.filter(p => !p.mediaFile || p.mediaKey || fs.existsSyn
    ephemeral disk, and then the phone re-creates/logs in the same
    saved account automatically. Mohammed: "حساباتي اختفت". */
 if (!lamha.sessions || typeof lamha.sessions !== 'object') lamha.sessions = {};
+if (!lamha.banRegistry || typeof lamha.banRegistry !== 'object') lamha.banRegistry = {};
+if (!lamha.revokedSessions || typeof lamha.revokedSessions !== 'object') lamha.revokedSessions = {};
 const lamhaSessions = new Map(Object.entries(lamha.sessions)); // sha256(token) -> handleKey
 function lamhaSessionSet(token, hk) {
   const key = crypto.createHash('sha256').update(token).digest('hex');
@@ -446,7 +450,21 @@ function lamhaSessionSet(token, hk) {
 }
 function lamhaSessionRevokeHandle(handle) {
   const hk = usernameKey(handle);
-  for (const [k, v] of lamhaSessions) if (v === hk) { lamhaSessions.delete(k); delete lamha.sessions[k]; }
+  if (!lamha.revokedSessions || typeof lamha.revokedSessions !== 'object') lamha.revokedSessions = {};
+  for (const [k, v] of lamhaSessions) if (v === hk) {
+    lamhaSessions.delete(k); delete lamha.sessions[k];
+    lamha.revokedSessions[k] = { handle: hk, at: Date.now() };
+  }
+  const keys = Object.keys(lamha.revokedSessions);
+  if (keys.length > 500) for (const k of keys.slice(0, keys.length - 500)) delete lamha.revokedSessions[k];
+}
+function lamhaRevokedBannedUser(req) {
+  const m = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+  if (!m || !lamha.revokedSessions) return null;
+  const key = crypto.createHash('sha256').update(m[1].trim()).digest('hex');
+  const rec = lamha.revokedSessions[key];
+  const u = rec && lamha.users[rec.handle];
+  return u && lamhaBanned(u) ? u : null;
 }
 
 /* Mohammed: "شوف ادعم وا المساعده تربطه بك انت وا اي مشكله تقوم
@@ -628,10 +646,59 @@ function lamhaModState(u) {
   if (!Array.isArray(u.moderation.history)) u.moderation.history = [];
   return u.moderation;
 }
+function lamhaBanRegistry() {
+  if (!lamha.banRegistry || typeof lamha.banRegistry !== 'object') lamha.banRegistry = {};
+  return lamha.banRegistry;
+}
+function lamhaBanKeys(u) {
+  if (!u) return [];
+  const keys = [];
+  if (u.handle) keys.push('handle:' + usernameKey(u.handle));
+  for (const e of [u.email, u.googleEmail]) if (e) keys.push('email:' + String(e).trim().toLowerCase());
+  if (u.googleSub) keys.push('google:' + String(u.googleSub));
+  return [...new Set(keys)];
+}
+function lamhaActiveBanRecord(u) {
+  const reg = lamhaBanRegistry();
+  for (const k of lamhaBanKeys(u)) {
+    const r = reg[k];
+    if (r && (r.permanent || Number(r.bannedUntil || 0) > Date.now())) return r;
+  }
+  return null;
+}
+function lamhaRecordBan(u, m, source) {
+  const rec = { handle: u.handle, permanent: !!m.permanent,
+    bannedUntil: m.permanent ? 0 : Number(m.bannedUntil || 0),
+    reason: m.reason || '', source: source || 'admin', at: Date.now() };
+  for (const k of lamhaBanKeys(u)) lamhaBanRegistry()[k] = rec;
+  return rec;
+}
+function lamhaClearBanRegistry(u) {
+  for (const k of lamhaBanKeys(u)) delete lamhaBanRegistry()[k];
+}
 function lamhaBanned(u) {
   if (!u) return false;
+  const rec = lamhaActiveBanRecord(u);
+  if (rec) {
+    const m = lamhaModState(u);
+    m.permanent = !!rec.permanent;
+    m.bannedUntil = rec.permanent ? 0 : Number(rec.bannedUntil || 0);
+    if (rec.reason) m.reason = rec.reason;
+    return true;
+  }
   const m = u.moderation; if (!m) return false;
   return !!m.permanent || Number(m.bannedUntil || 0) > Date.now();
+}
+function lamhaVerifyBan(u) {
+  const hk = usernameKey(u && u.handle || '');
+  const sessions = [...lamhaSessions.values()].filter(v => v === hk).length;
+  const lives = [...lamhaLives.values()].filter(l => usernameKey(l.host) === hk).length;
+  const posts = lamha.posts.filter(x => usernameKey(x.handle) === hk && !x.deletedAt);
+  const visiblePosts = posts.filter(x => lamhaCanSeePost(x, null)).length;
+  const banned = lamhaBanned(u);
+  return { verified: !!(banned && sessions === 0 && lives === 0 && visiblePosts === 0),
+    banned, sessions, lives, visiblePosts, hiddenPosts: posts.length - visiblePosts,
+    registry: !!lamhaActiveBanRecord(u) };
 }
 function lamhaBanInfo(u) {
   const m = (u && u.moderation) || {};
@@ -652,6 +719,7 @@ function lamhaApplyBan(u, reason, days, permanent, source) {
   m.bannedUntil = permanent ? 0 : Date.now() + days * 24 * 60 * 60 * 1000;
   m.reason = reason || m.reason || 'مخالفة قواعد لمحة';
   m.history.push({ at: Date.now(), action: permanent ? 'permanent-ban' : 'ban', days: permanent ? 0 : days, reason: m.reason, source: source || 'admin' });
+  lamhaRecordBan(u, m, source);
   lamhaRevokeSessions(u.handle);
   lamhaEndLivesOf(u.handle);
   return m;
@@ -891,11 +959,13 @@ function lamhaAssistantAnswer(question) {
     const u = findPerson();
     if (!u) return { answer: 'ما لقيت الشخص. اكتب اسمه أو معرّفه بالضبط مثل: فك حظر @name' };
     const m = lamhaModState(u); m.permanent = false; m.bannedUntil = 0; m.reason = '';
+    lamhaClearBanRegistry(u);
     m.history.push({ at: Date.now(), action: 'unban', reason: 'أمر مساعد الإدارة من محمد', source: 'admin-assistant' });
     lamhaModLog({ handle: u.handle, name: u.name, source: 'admin-assistant', cats: [], label: 'فك حظر بأمر محمد',
       score: 0, excerpt: q, action: 'unban', days: 0, permanent: false, strikes: m.strikes });
     saveLamha();
-    return { answer: 'فكيت حظر ' + u.name + ' @' + u.handle + ' ✓ يقدر يدخل لمحة من جديد.', action: 'unban', handle: u.handle };
+    const verified = !lamhaBanned(u) && !lamhaActiveBanRecord(u);
+    return { answer: verified ? 'فكيت حظر ' + u.name + ' @' + u.handle + ' ✓ تحققت من الخادم: ما عاد في المحظورين ويقدر يدخل لمحة من جديد.' : 'ما تأكد فك حظر ' + u.name + ' @' + u.handle + ' من الخادم، فما أعلن نجاحه.', action: verified ? 'unban' : 'unban-failed', handle: u.handle, verified };
   }
   if (/(احظر|حظر|امنع)/.test(nq) && !/(من|مين|ليش|لماذا|سبب)/.test(nq.split('حظر')[0] || '')) {
     const u = findPerson();
@@ -908,9 +978,12 @@ function lamhaAssistantAnswer(question) {
       score: 0, excerpt: q, action: permanent ? 'permanent-ban' : 'manual-ban',
       days, permanent, strikes: m.strikes });
     saveLamha();
+    const check = lamhaVerifyBan(u);
+    if (!check.verified)
+      return { answer: 'ما تأكد حظر ' + u.name + ' @' + u.handle + ' من الخادم، فما أعلن أنه انحظر. جرّب من تبويب المحظورين أو حدّث الخادم.', action: 'ban-failed', handle: u.handle, days, permanent, verified: false, check };
     return { answer: 'حظرت ' + u.name + ' @' + u.handle + ' ' +
       (permanent ? 'حظرًا دائمًا' : 'لمدة ' + days + (days === 1 ? ' يوم' : ' أيام')) +
-      ' ✓ انقطعت جلساته وانتهى بثه وتنخفى منشوراته.', action: 'ban', handle: u.handle, days, permanent };
+      ' ✓ تحققت من الخادم: في قائمة المحظورين، جلساته مقطوعة، بثه منتهٍ، وحسابه ومنشوراته مخفية.', action: 'ban', handle: u.handle, days, permanent, verified: true, check };
   }
   if (/(ليش|لماذا|سبب).*(انحظر|محظور|حظر)/.test(nq) || /(انحظر|محظور).*(ليش|لماذا|سبب)/.test(nq)) {
     const u = findPerson();
@@ -986,9 +1059,9 @@ function lamhaCanSeePost(post, me) {
   if (post.deletedAt) return false; // recently deleted: owner restores via its own page
   if (me && me.handle !== post.handle && (me.muted || []).includes(post.handle)) return false;
   if (me && me.handle !== post.handle && lamhaSettings(me).restrictedMode && (post.reports || []).length) return false;
-  if (post.moderationHidden && !(me && me.handle === post.handle)) return false;
   const author0 = lamha.users[usernameKey(post.handle)];
-  if (author0 && lamhaBanned(author0) && !(me && me.handle === post.handle)) return false;
+  if (author0 && lamhaBanned(author0)) return false;
+  if (post.moderationHidden && !(me && me.handle === post.handle)) return false;
   if (me && me.handle === post.handle) return true;
   if (post.visibility === 'private') return false;
   if (post.visibility === 'friends') {
@@ -1480,6 +1553,10 @@ async function handleLamha(req, res, pathname) {
   lamhaCors(res);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const me = lamhaUser(req);
+  if (!me && !pathname.startsWith('/api/lamha/google/') && !pathname.startsWith('/api/lamha/moderation/') && pathname !== '/api/lamha/support') {
+    const revokedBanned = lamhaRevokedBannedUser(req);
+    if (revokedBanned) return sendJson(res, 403, lamhaBannedResponse(revokedBanned));
+  }
   if (pathname.startsWith('/api/lamha/google/')) return handleLamhaGoogle(req, res, pathname);
   const mMedia = pathname.match(/^\/api\/lamha\/media\/([\w-]+)$/);
   if (mMedia && (req.method === 'GET' || req.method === 'HEAD')) return lamhaServeMedia(req, res, mMedia[1]);
@@ -1489,12 +1566,13 @@ async function handleLamha(req, res, pathname) {
      account, recipient's messagesWho setting and blocks enforced. */
   if (pathname === '/api/lamha/messages' && (req.method === 'GET' || req.method === 'POST')) {
     if (!me) return sendJson(res, 401, { ok: false, error: 'سجّل دخولك بحسابك الحقيقي عشان تراسل الناس' });
+    if (lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
     const pubMsg = m => ({ id: m.id, from: m.from, to: m.to, text: m.text||'', image: m.image||'', audio: m.audio||'', at: m.at, read: !!m.read });
     if (req.method === 'GET') {
       const withH = String(new URL(req.url, 'http://localhost').searchParams.get('with') || '').replace(/^@/, '');
       if (withH) {
         const other = lamha.users[usernameKey(withH)];
-        if (!other) return sendJson(res, 404, { ok: false, code: 'RECIPIENT_NOT_FOUND', error: 'هذا الحساب مو موجود في لمحة' });
+        if (!other || lamhaBanned(other)) return sendJson(res, 404, { ok: false, code: 'RECIPIENT_NOT_FOUND', error: 'هذا الحساب مو موجود في لمحة' });
         const thread = lamha.messages.filter(m =>
           (m.from === me.handle && m.to === other.handle) || (m.from === other.handle && m.to === me.handle));
         let changed = false;
@@ -1525,7 +1603,7 @@ async function handleLamha(req, res, pathname) {
     const image = typeof body.image === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.image) && body.image.length <= 2200000 ? body.image : '';
     const audio = typeof body.audio === 'string' && /^data:audio\/(webm|mp4|mpeg|ogg|x-m4a|aac);codecs=[\w.]+;base64,[A-Za-z0-9+/=]+$|^data:audio\/(webm|mp4|mpeg|ogg|x-m4a|aac);base64,[A-Za-z0-9+/=]+$/.test(body.audio) && body.audio.length <= 1400000 ? body.audio : '';
     if ((body.image && !image) || (body.audio && !audio)) return sendJson(res, 400, { ok: false, error: 'الصورة أو الصوت بصيغة أو حجم ما يقدر عليه الخادم المجاني' });
-    if (!other) return sendJson(res, 404, { ok: false, code: 'RECIPIENT_NOT_FOUND', error: 'هذا الحساب مو موجود في لمحة، لازم يسجّل حسابًا حقيقيًا أولًا' });
+    if (!other || lamhaBanned(other)) return sendJson(res, 404, { ok: false, code: 'RECIPIENT_NOT_FOUND', error: 'هذا الحساب مو موجود في لمحة، لازم يسجّل حسابًا حقيقيًا أولًا' });
     if (other.handle === me.handle) return sendJson(res, 400, { ok: false, error: 'ما تقدر ترسل رسالة لنفسك' });
     if (!text && !image && !audio) return sendJson(res, 400, { ok: false, error: 'اكتب رسالتك أو اختر صورة أولًا' });
     if (lamhaBlocked(me.handle, other.handle)) return sendJson(res, 403, { ok: false, error: 'المراسلة مقفلة بينك وبين هذا الحساب' });
@@ -1735,6 +1813,7 @@ async function handleLamha(req, res, pathname) {
       const m = lamhaModState(target);
       if (action === 'unban') {
         m.permanent = false; m.bannedUntil = 0; m.reason = '';
+        lamhaClearBanRegistry(target);
         m.history.push({ at: Date.now(), action: 'unban', reason: cleanText(body.reason || 'فك الحظر من الإدارة', 120), source: 'admin-app' });
         lamhaModLog({ handle: target.handle, name: target.name, source: 'admin-app', cats: [], label: 'فك حظر',
           score: 0, excerpt: cleanText(body.reason || '', 200), action: 'unban', days: 0, permanent: false, strikes: m.strikes });
@@ -1748,7 +1827,9 @@ async function handleLamha(req, res, pathname) {
           days: permanent ? 0 : days, permanent, strikes: m.strikes });
       }
       saveLamha();
-      return sendJson(res, 200, { ok: true, handle: target.handle, ...lamhaBanInfo(target) });
+      const check = action === 'ban' ? lamhaVerifyBan(target) : { verified: !lamhaBanned(target) && !lamhaActiveBanRecord(target), banned: lamhaBanned(target) };
+      return sendJson(res, check.verified ? 200 : 500, { ok: check.verified, handle: target.handle, ...lamhaBanInfo(target), verified: check.verified, check,
+        error: check.verified ? undefined : 'الخادم ما أكد تنفيذ الحظر/رفع الحظر' });
     }
     if (action === 'deletePost' || action === 'hidePost' || action === 'unhidePost') {
       const post = lamha.posts.find(x => x.id === String(body.postId || ''));
@@ -1774,6 +1855,7 @@ async function handleLamha(req, res, pathname) {
     return sendJson(res, 400, { ok: false, error: 'إجراء إدارة غير معروف' });
   }
   if (pathname === '/api/lamha/search' && req.method === 'GET') {
+    if (me && lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
     const norm = v => String(v || '').toLowerCase().replace(/^[@#]+/, '')
       .replace(/[\u064b-\u0652\u0640]/g, '').replace(/[إأآ]/g, 'ا')
       .replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').trim();
@@ -1795,6 +1877,7 @@ async function handleLamha(req, res, pathname) {
     return sendJson(res, 200, { ok: true, accounts, posts });
   }
   if (pathname === '/api/lamha/feed' && req.method === 'GET') {
+    if (me && lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
     const posts = lamha.posts.slice().sort((a, b) => b.at - a.at)
       .filter(p => lamhaCanSeePost(p, me)).slice(0, 100)
       .map(p => lamhaPublicPost(p, me));
@@ -1832,6 +1915,7 @@ async function handleLamha(req, res, pathname) {
         country: lamhaCleanCountry(body.country) || 'YE', language: lamhaCleanLanguage(body.language) || 'ar',
         following: [], bio: '', avatar: '', cover: '', pinned: [],
         createdAt: new Date().toISOString() };
+      if (lamhaBanned(lamha.users[hk])) { saveLamha(); return sendJson(res, 403, lamhaBannedResponse(lamha.users[hk])); }
       saveLamha();
     } else {
       let u = lamha.users[hk];
@@ -1850,7 +1934,8 @@ async function handleLamha(req, res, pathname) {
   if (pathname === '/api/lamha/profile' && req.method === 'GET') {
     const q = new URL(req.url, 'http://localhost').searchParams.get('handle') || '';
     const u = lamha.users[usernameKey(String(q).replace(/^@/, ''))];
-    if (!u || (lamhaBanned(u) && !(me && me.handle === u.handle))) return sendJson(res, 404, { ok: false, error: 'الحساب مو موجود' });
+    if (me && lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
+    if (!u || lamhaBanned(u)) return sendJson(res, 404, { ok: false, error: 'الحساب مو موجود' });
     const pinned = u.pinned || [];
     const locked = lamhaSettings(u).private && !(me && me.handle === u.handle) &&
       !lamha.posts.some(p => p.handle === u.handle && lamhaCanSeePost(p, me)) &&
@@ -1866,6 +1951,7 @@ async function handleLamha(req, res, pathname) {
   }
   const mView = pathname.match(/^\/api\/lamha\/posts\/([\w-]+)\/view$/);
   if (mView && req.method === 'POST') {
+    if (me && lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
     const post = lamha.posts.find(p => p.id === mView[1]);
     if (!post || !lamhaCanSeePost(post, me)) return sendJson(res, 404, { ok: false, error: 'المنشور مو موجود' });
     /* Mohammed circled the views: a real play counts even when the
@@ -2323,7 +2409,7 @@ const server = http.createServer(async (req, res) => {
       res.end(data);
     });
   } else if (pathname === '/health') {
-    sendJson(res, 200, { ok: true, version: 'lamha-server-1.0.0', lamhaServerScope: 'platform-complaints-admin-only', lamhaServerOnlyPlatform: true, lamhaServerIncludesComplaints: true, lamhaServerIncludesAdmin: true, lamhaServerIncludesGame: false, lamhaServerIncludesStore: false, lamhaUsers: Object.keys(lamha.users).length, lamhaPosts: lamha.posts.filter(p => !p.deletedAt).length, lamhaLives: lamhaLiveList().length, lamhaMessages: true, lamhaMessageImages: true, lamhaMessageAudio: true, lamhaChatBar: true, lamhaLivePhotoUI: true, lamhaLiveGuests: true, lamhaLiveGuestGrid: true, lamhaLiveFullScreen: true, lamhaVideoViews: true, lamhaFollowFriend: true, lamhaFollowersSaved: true, lamhaSettingsVideo: true, lamhaRecentlyDeleted: true, lamhaContentPrefs: true, lamhaMutedAccounts: true, lamhaAnalyticsTabs: true, lamhaSecurityCheck: true, lamhaGlobal: true, lamhaReposts: true, lamhaAccountSwitchLimit: 3, lamhaUniqueEmail: true, lamhaPostGridCover: true, lamhaFeedDisplayName: true, lamhaProfileNoCountryLanguage: true, lamhaSupport: true, lamhaComplaints: true, lamhaComplaintsApp: true, lamhaComplaintsAppButtonRemoved: true, lamhaComplaintAutoInbox: true, lamhaComplaintDirect: true, lamhaComplaintDirectNotify: true, lamhaComplaintAdminLink: true, lamhaComplaintAutoBan: lamhaModSettings().autoBan, lamhaAdminAssistant: true, lamhaAssistantLinked: true, lamhaSupportOwnerClaimed: !!lamha.supportOwnerHash, lamhaAccountsNeverVanish: true, lamhaAccountsAutoRestore: true, lamhaSessionsPersisted: true, lamhaMessageSendRecovery: true, lamhaPlatformUpdate: true, ...externalHealth(), lamhaPlatformVersion: '2.70.0', lamhaGoogleSwitchSessionSaved: true, lamhaGoogleSwitchConfirmInApp: true, lamhaSaveEverything: true, lamhaNoAutoDelete: true, lamhaOwnerOnlyDelete: true, lamhaServerOwner: 'محمد', lamhaServerPrivate: true, lamhaMediaUsedBytes: lamhaMediaUsedBytes(), lamhaComplaintsVersion: '1.7.0', lamhaAdminVersion: '1.6.0', lamhaAdminCorsFixed: true, lamhaAdminNativeBridge: true, lamhaAdminConfirmFixed: true, lamhaAdminUnbanVerified: true, lamhaModerationAI: true, lamhaAdminApp: true, lamhaAdminDirect: true, lamhaAdminOwnerClaimed: !!lamha.adminOwnerHash, lamhaAutoBan: lamhaModSettings().autoBan, lamhaModerationEnabled: lamhaModSettings().enabled, lamhaBannedUsers: Object.values(lamha.users).filter(u => lamhaBanned(u)).length, lamhaModerationActions: lamha.moderationLog.length, lamhaSupportAdminConfigured: lamhaSupportAdminConfigured(), lamhaSupportTickets: lamha.supportTickets.length, lamhaGoogle: true, lamhaGoogleConfigured: lamhaGoogleConfigured(), lamhaVideoMaxBytes: LAMHA_VIDEO_MAX_BYTES, lamhaMediaBudgetBytes: LAMHA_MEDIA_BUDGET_BYTES ,
+    sendJson(res, 200, { ok: true, version: 'lamha-server-1.0.0', lamhaServerScope: 'platform-complaints-admin-only', lamhaServerOnlyPlatform: true, lamhaServerIncludesComplaints: true, lamhaServerIncludesAdmin: true, lamhaServerIncludesGame: false, lamhaServerIncludesStore: false, lamhaUsers: Object.keys(lamha.users).length, lamhaPosts: lamha.posts.filter(p => !p.deletedAt).length, lamhaLives: lamhaLiveList().length, lamhaMessages: true, lamhaMessageImages: true, lamhaMessageAudio: true, lamhaChatBar: true, lamhaLivePhotoUI: true, lamhaLiveGuests: true, lamhaLiveGuestGrid: true, lamhaLiveFullScreen: true, lamhaVideoViews: true, lamhaFollowFriend: true, lamhaFollowersSaved: true, lamhaSettingsVideo: true, lamhaRecentlyDeleted: true, lamhaContentPrefs: true, lamhaMutedAccounts: true, lamhaAnalyticsTabs: true, lamhaSecurityCheck: true, lamhaGlobal: true, lamhaReposts: true, lamhaAccountSwitchLimit: 3, lamhaUniqueEmail: true, lamhaPostGridCover: true, lamhaFeedDisplayName: true, lamhaProfileNoCountryLanguage: true, lamhaSupport: true, lamhaComplaints: true, lamhaComplaintsApp: true, lamhaComplaintsAppButtonRemoved: true, lamhaComplaintAutoInbox: true, lamhaComplaintDirect: true, lamhaComplaintDirectNotify: true, lamhaComplaintAdminLink: true, lamhaComplaintAutoBan: lamhaModSettings().autoBan, lamhaAdminAssistant: true, lamhaAssistantLinked: true, lamhaSupportOwnerClaimed: !!lamha.supportOwnerHash, lamhaAccountsNeverVanish: true, lamhaAccountsAutoRestore: true, lamhaSessionsPersisted: true, lamhaMessageSendRecovery: true, lamhaPlatformUpdate: true, ...externalHealth(), lamhaPlatformVersion: '2.71.0', lamhaGoogleSwitchSessionSaved: true, lamhaGoogleSwitchConfirmInApp: true, lamhaSaveEverything: true, lamhaNoAutoDelete: true, lamhaOwnerOnlyDelete: true, lamhaServerOwner: 'محمد', lamhaServerPrivate: true, lamhaMediaUsedBytes: lamhaMediaUsedBytes(), lamhaComplaintsVersion: '1.7.0', lamhaAdminVersion: '1.7.0', lamhaAdminCorsFixed: true, lamhaAdminNativeBridge: true, lamhaAdminConfirmFixed: true, lamhaAdminUnbanVerified: true, lamhaManualBanVerified: true, lamhaBanRegistry: true, lamhaBannedSessionCut: true, lamhaModerationAI: true, lamhaAdminApp: true, lamhaAdminDirect: true, lamhaAdminOwnerClaimed: !!lamha.adminOwnerHash, lamhaAutoBan: lamhaModSettings().autoBan, lamhaModerationEnabled: lamhaModSettings().enabled, lamhaBannedUsers: Object.values(lamha.users).filter(u => lamhaBanned(u)).length, lamhaModerationActions: lamha.moderationLog.length, lamhaSupportAdminConfigured: lamhaSupportAdminConfigured(), lamhaSupportTickets: lamha.supportTickets.length, lamhaGoogle: true, lamhaGoogleConfigured: lamhaGoogleConfigured(), lamhaVideoMaxBytes: LAMHA_VIDEO_MAX_BYTES, lamhaMediaBudgetBytes: LAMHA_MEDIA_BUDGET_BYTES ,
       uptimeSec: Math.floor((Date.now() - SERVER_STARTED_AT) / 1000),
       memoryMB: Math.round(process.memoryUsage().rss / 1048576) });
   } else { res.writeHead(404); res.end('not found'); }

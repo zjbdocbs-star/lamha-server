@@ -629,7 +629,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
     <div class="setHead"><button id="settingsBack" aria-label="رجوع للملف">›</button><h1 style="margin:0">الإعدادات والخصوصية</h1></div>
     <div class="setCard"><div id="settingsAccount">زائر — لم تسجّل حسابًا حقيقيًا بعد</div></div>
     <div class="setGroup">تحديث المنصة الشامل</div>
-    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.70.0 — كل شيء ينحفظ</h2>
+    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.71.0 — كل شيء ينحفظ</h2>
       <p>خادم لمحة خاص بمحمد: كل شيء ينحفظ — الحسابات والصور والمنشورات والفيديوهات والإعجابات والتعليقات والمتابعون والرسائل والشكاوى وسجل الرقابة والبث — وما ينمسح أي شيء إلا إذا حذفه صاحب الحساب بنفسه. إذا امتلأ التخزين المجاني يوقف الرفع الجديد وما يمسح القديم. تبديل حساب جوجل المحفوظ يبدّل مباشرة.</p>
       <p id="platformUpdateState">اضغط الزر لفحص الخادم الحي الآن ومعرفة وش صار حيًا فعلًا.</p>
       <button class="primary" id="platformUpdateCheck">🔄 افحص الخادم وحدّث كل شيء</button>
@@ -705,7 +705,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <li>الخادم مجاني: ينام بعد نحو 15 دقيقة خمول وأول فتح ينتظر نحو دقيقة، وقرصه مؤقت فقد تُصفَّر الحسابات والمنشورات والبثوث عند إعادة تشغيله أو نشره. حد الفيديو في الخادم المحدّث 100 ميجا، والحي الآن قد يكون لسا 8 ميجا حتى يُرفع التحديث.</li>
       <li>البث المباشر صوت وصورة مباشرة بين الجوالات؛ الخادم المجاني يوصل التعريف فقط ولا يسجّل البث. قد ما يتصل في بعض الشبكات لأن خادم الترحيل بفلوس.</li>
     </ul></div>
-    <p style="color:var(--mut);text-align:center">لمحة 2.70.0 — لا حسابات وهمية ولا فيديوهات وهمية</p>
+    <p style="color:var(--mut);text-align:center">لمحة 2.71.0 — لا حسابات وهمية ولا فيديوهات وهمية</p>
   </section>
 
   <section id="chatWrap" aria-label="محادثة خاصة">
@@ -1062,6 +1062,14 @@ function expireSession(expectedToken){
   try{renderProfile()}catch(e){}
   return true;
 }
+function bannedSavedAccount(acc){return !!(acc&&(acc.bannedPermanent||Number(acc.bannedUntil||0)>Date.now()))}
+function markAccountBanned(handle,message,moderation){
+  if(!handle)return;
+  const until=moderation&&moderation.bannedUntil?Number(moderation.bannedUntil):Date.now()+86400000;
+  const list=savedAccounts().map(a=>a.handle===handle?Object.assign({},a,{token:"",bannedUntil:until,bannedPermanent:!!(moderation&&moderation.permanent),bannedMessage:message||"حسابك محظور في لمحة"}):a);
+  persistSavedAccounts(list);
+  if(serverMe&&serverMe.handle===handle){expireSession();viewing=null;posts=posts.filter(x=>x.handle!==handle);uploads=[];realAccounts=(realAccounts||[]).filter(x=>x.handle!==handle);try{renderFeed(currentId)}catch(e){}try{renderProfile()}catch(e){}}
+}
 const SESSION_DEAD_MSG="الخادم المجاني صفّر الحسابات، فحسابك القديم راح منه. اعمل حسابك من جديد بنفس الاسم تحت، وفيديوك ووصفك محفوظين — بعدها اضغط نشر مرة ثانية";
 
 /* Mohammed: "اليش الحساب ما ينحفض" + "ليش كل لم ادخل يبغ انشاء الحساب"
@@ -1159,7 +1167,7 @@ function saveAccountForever(me,password,country,language,sessionToken){
     language:language||me.language||prev.language||"ar",
     token:sessionToken||prev.token||"",
     me:Object.assign({},prev.me||{},me||{}),
-    profile:snapshotProfile(me)||prev.profile||null,at:Date.now()};
+    profile:snapshotProfile(me)||prev.profile||null,bannedUntil:0,bannedPermanent:false,bannedMessage:"",at:Date.now()};
   store.set("activeSavedHandle",me.handle);
   const next=[acc,...list.filter(a=>a.handle!==me.handle)];
   return persistSavedAccounts(next)&&savedAccounts().some(a=>a.handle===me.handle);
@@ -1191,7 +1199,7 @@ let restoreRetryTimer=null,restoreRetryAttempts=0;
 function scheduleAccountRestore(delay){
   if(token&&serverMe)return;
   if(store.get("explicitLogout",null))return;
-  if(!savedAccounts().some(a=>a.password||a.token))return;
+  if(!savedAccounts().some(a=>(a.password||a.token)&&!bannedSavedAccount(a)))return;
   if(restoreRetryTimer)return;
   restoreRetryTimer=setTimeout(async()=>{
     restoreRetryTimer=null;
@@ -1230,6 +1238,7 @@ async function tryRestoreOne(acc){
         sessionDead=true;
       }catch(e){
         lastErr=e;
+        if(e.code==="ACCOUNT_BANNED"){markAccountBanned(acc.handle,e.message,e.moderation);restoreLastError=e.message;return false}
         if(e.status===401||e.status===403)sessionDead=true;
         else if(attempt<4)await new Promise(r=>setTimeout(r,4000));
       }
@@ -1254,9 +1263,11 @@ async function tryRestoreOne(acc){
   for(let attempt=0;attempt<4&&!d;attempt++){
     try{d=await api("/api/lamha/login",{keepAuth:true,noAuth:true,method:"POST",body:JSON.stringify(body)})}
     catch(e){lastErr=e;
+      if(e.code==="ACCOUNT_BANNED"){markAccountBanned(acc.handle,e.message,e.moderation);restoreLastError=e.message;return false}
       if(e.status===401){
         try{d=await api("/api/lamha/register",{keepAuth:true,noAuth:true,method:"POST",body:JSON.stringify(body)})}
         catch(e2){lastErr=e2;
+          if(e2.code==="ACCOUNT_BANNED"){markAccountBanned(acc.handle,e2.message,e2.moderation);restoreLastError=e2.message;return false}
           if(e2.status===409){
             try{d=await api("/api/lamha/login",{keepAuth:true,noAuth:true,method:"POST",
               body:JSON.stringify(Object.assign({},body,{handle:""}))})}
@@ -1292,6 +1303,7 @@ async function restoreSavedAccount(announce,targetHandle,force){
     ?savedAccounts().filter(a=>a.handle===targetHandle)
     :(active?[active,...savedAccounts().filter(a=>a.handle!==active.handle)]:savedAccounts());
   if(!candidates.length)return false;
+  if(targetHandle&&bannedSavedAccount(candidates[0])){restoreLastError=candidates[0].bannedMessage||"حسابك محظور في لمحة";return false}
   if(!force&&!targetHandle&&Date.now()-lastRestoreAt<3000)return false;
   lastRestoreAt=Date.now();restoreLastError="";
   restorePromise=(async()=>{
@@ -1326,7 +1338,7 @@ async function restoreAllSavedAccounts(force){
   if(!force&&Date.now()-restoringAllAt<10*60*1000)return;
   restoringAllAt=Date.now();
   for(const acc of savedAccounts()){
-    if(!acc.password||acc.provider==="google")continue;
+    if(!acc.password||acc.provider==="google"||bannedSavedAccount(acc))continue;
     if(serverMe&&acc.handle===serverMe.handle)continue;
     const body={name:acc.name||acc.handle,handle:acc.handle,email:acc.email||"",
       password:acc.password,country:acc.country||"YE",language:acc.language||"ar"};
@@ -1334,6 +1346,7 @@ async function restoreAllSavedAccounts(force){
       let d=null;
       try{d=await api("/api/lamha/login",{keepAuth:true,noAuth:true,method:"POST",body:JSON.stringify(body)})}
       catch(e){
+        if(e.code==="ACCOUNT_BANNED"){markAccountBanned(acc.handle,e.message,e.moderation);continue}
         if(e.status===401&&acc.email){
           try{d=await api("/api/lamha/register",{keepAuth:true,noAuth:true,method:"POST",body:JSON.stringify(body)})}
           catch(e2){if(e2.status===409)
@@ -1363,7 +1376,9 @@ async function api(path,opts){
       if(token)expireSession(sentToken);
       const e=new Error(SESSION_DEAD_MSG);e.status=401;e.sessionExpired=true;throw e;
     }
-    const e=new Error(data.error||"صار خطأ، جرّب مرة ثانية");e.status=r.status;e.code=data.code||"";throw e}
+    const e=new Error(data.error||"صار خطأ، جرّب مرة ثانية");e.status=r.status;e.code=data.code||"";e.moderation=data.moderation||null;
+    if(e.code==="ACCOUNT_BANNED"&&serverMe)markAccountBanned(serverMe.handle,e.message,e.moderation);
+    throw e}
   return data;
 }
 function serverPost(p){return{id:p.id,handle:p.handle,name:p.name,cat:"حقيقي",real:true,mine:p.mine,
@@ -1669,6 +1684,7 @@ async function loadFeed(silent){
     if(!silent)toast(real.length?("وصلت منشورات الناس الحقيقية: "+real.length):"الخادم شغال، ولسا ما في منشورات حقيقية");
     return true;
   }catch(e){
+    if(e.code==="ACCOUNT_BANNED"){feedState="ready";renderFeed(currentId);renderProfile();updateAuthUI();toast(e.message);return false}
     if(!posts.length){feedState="error";renderFeed(currentId)}
     if(!feedRetried){feedRetried=true;setTimeout(()=>loadFeed(true),5000)}
     scheduleAccountRestore(8000);
@@ -2393,7 +2409,7 @@ let viewing=null; // null = my profile; else public user object from server
 let profilePosts=[], profileReposts=[], ptab="posts";
 function myPublic(){return serverMe&&token?serverMe:null}
 function savedSnapshotUser(){
-  const acc=savedAccount();if(!acc)return null;
+  const acc=savedAccount();if(!acc||bannedSavedAccount(acc))return null;
   const p=acc.profile||{},m=acc.me||{};
   return{name:acc.name||m.name||acc.handle,handle:acc.handle,
     avatar:p.avatar||"",cover:p.cover||"",bio:p.bio||m.bio||"",
@@ -3246,6 +3262,7 @@ async function switchToAccount(handle){
   }
   const target=savedAccounts().find(a=>a.handle===handle);
   if(!target)return toast("هذا الحساب مو محفوظ على جوالك");
+  if(bannedSavedAccount(target))return toast(target.bannedMessage||"حسابك محظور في لمحة");
   switchingAccount=true;store.set("explicitLogout",null);restoreRetryAttempts=0;
   const prevToken=token,prevMe=serverMe,prevActive=store.get("activeSavedHandle",null);
   $$("#switchList [data-switch]").forEach(b=>{
@@ -3270,6 +3287,9 @@ async function switchToAccount(handle){
       store.set("activeSavedHandle",prevActive);
       profile={name:serverMe.name,handle:serverMe.handle};store.set("profile",profile);
       renderProfile();updateAuthUI();
+    }
+    if(restoreLastError&&restoreLastError.includes("محظور")){
+      openSwitchAccounts();toast(restoreLastError);return;
     }
     if(restoreLastError==="server-unreachable"){
       openSwitchAccounts();
@@ -3460,7 +3480,7 @@ function bindSub(){
    instant route. No AI was added back (Mohammed removed it) and no
    fake auto-reply is shown. If the live server is still old/asleep,
    the report is kept on the phone and re-sent automatically. */
-const LAMHA_APP_VERSION="2.70.0";
+const LAMHA_APP_VERSION="2.71.0";
 const SUPPORT_CATEGORIES=["مشكلة في الحساب","مشكلة في النشر","مشكلة في الفيديو أو الصوت","مشكلة في البث","مشكلة في الرسائل","اقتراح تحسين","مشكلة ثانية"];
 function supportStatusLabel(st){
   return {received:"📥 وصل البلاغ",reviewing:"🔎 المساعد يراجعه ويحسّنه",
