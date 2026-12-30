@@ -1,0 +1,31 @@
+# خادم لمحة — للمنصة والشكاوى والإدارة فقط، بلا لعبة وبلا متجر
+# تنبيه: لا تنشر هذه الحزمة على خدمة sanaa-rp-online الحالية إن كانت تخدم اللعبة، إلا بعد قرار محمد بخدمة منفصلة أو نقل اللعبة.
+# Blueprint: Render يقرأ هذا الملف من المستودع وينشئ الخدمة تلقائيًا.
+services:
+  - type: web
+    name: lamha-server
+    runtime: node
+    plan: free
+    buildCommand: echo "no build step - plain Node.js, no dependencies"
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # الحفظ الخارجي المجاني: القيم سرية وتُضبط في لوحة Render فقط
+      - key: LAMHA_EXTERNAL_STORAGE_ENDPOINT
+        sync: false
+      - key: LAMHA_EXTERNAL_STORAGE_REGION
+        sync: false
+      - key: LAMHA_EXTERNAL_STORAGE_BUCKET
+        sync: false
+      - key: LAMHA_EXTERNAL_STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: LAMHA_EXTERNAL_STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: LAMHA_EXTERNAL_STORAGE_PREFIX
+        value: lamha-server
+      - key: LAMHA_EXTERNAL_MEDIA_BUDGET_BYTES
+        value: "4294967296"

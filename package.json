@@ -1,0 +1,11 @@
+{
+  "name": "lamha-server",
+  "version": "1.0.0",
+  "description": "خادم لمحة — للمنصة والشكاوى والإدارة فقط، بلا لعبة وبلا متجر، بحفظ خارجي مجاني اختياري",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-lamha.js && node test-external-storage.js"
+  },
+  "engines": { "node": ">=18" }
+}
