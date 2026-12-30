@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test-lamha.js && node test-external-storage.js"
+    "test": "node test-lamha.js && node test-external-storage.js && node test-owner-rebind.js && node test-acceptance.js"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }
