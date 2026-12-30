@@ -629,7 +629,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
     <div class="setHead"><button id="settingsBack" aria-label="رجوع للملف">›</button><h1 style="margin:0">الإعدادات والخصوصية</h1></div>
     <div class="setCard"><div id="settingsAccount">زائر — لم تسجّل حسابًا حقيقيًا بعد</div></div>
     <div class="setGroup">تحديث المنصة الشامل</div>
-    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.71.0 — كل شيء ينحفظ</h2>
+    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.72.0 — كل شيء ينحفظ</h2>
       <p>خادم لمحة خاص بمحمد: كل شيء ينحفظ — الحسابات والصور والمنشورات والفيديوهات والإعجابات والتعليقات والمتابعون والرسائل والشكاوى وسجل الرقابة والبث — وما ينمسح أي شيء إلا إذا حذفه صاحب الحساب بنفسه. إذا امتلأ التخزين المجاني يوقف الرفع الجديد وما يمسح القديم. تبديل حساب جوجل المحفوظ يبدّل مباشرة.</p>
       <p id="platformUpdateState">اضغط الزر لفحص الخادم الحي الآن ومعرفة وش صار حيًا فعلًا.</p>
       <button class="primary" id="platformUpdateCheck">🔄 افحص الخادم وحدّث كل شيء</button>
@@ -705,7 +705,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <li>الخادم مجاني: ينام بعد نحو 15 دقيقة خمول وأول فتح ينتظر نحو دقيقة، وقرصه مؤقت فقد تُصفَّر الحسابات والمنشورات والبثوث عند إعادة تشغيله أو نشره. حد الفيديو في الخادم المحدّث 100 ميجا، والحي الآن قد يكون لسا 8 ميجا حتى يُرفع التحديث.</li>
       <li>البث المباشر صوت وصورة مباشرة بين الجوالات؛ الخادم المجاني يوصل التعريف فقط ولا يسجّل البث. قد ما يتصل في بعض الشبكات لأن خادم الترحيل بفلوس.</li>
     </ul></div>
-    <p style="color:var(--mut);text-align:center">لمحة 2.71.0 — لا حسابات وهمية ولا فيديوهات وهمية</p>
+    <p style="color:var(--mut);text-align:center">لمحة 2.72.0 — لا حسابات وهمية ولا فيديوهات وهمية</p>
   </section>
 
   <section id="chatWrap" aria-label="محادثة خاصة">
@@ -1066,9 +1066,38 @@ function bannedSavedAccount(acc){return !!(acc&&(acc.bannedPermanent||Number(acc
 function markAccountBanned(handle,message,moderation){
   if(!handle)return;
   const until=moderation&&moderation.bannedUntil?Number(moderation.bannedUntil):Date.now()+86400000;
-  const list=savedAccounts().map(a=>a.handle===handle?Object.assign({},a,{token:"",bannedUntil:until,bannedPermanent:!!(moderation&&moderation.permanent),bannedMessage:message||"حسابك محظور في لمحة"}):a);
+  const list=savedAccounts().map(a=>a.handle===handle?Object.assign({},a,{token:"",bannedUntil:until,bannedPermanent:!!(moderation&&moderation.permanent),bannedReason:(moderation&&moderation.reason)||"حظر من إدارة لمحة",bannedDays:Number((moderation&&moderation.days)||0),bannedMessage:message||"حسابك محظور في لمحة"}):a);
   persistSavedAccounts(list);
   if(serverMe&&serverMe.handle===handle){expireSession();viewing=null;posts=posts.filter(x=>x.handle!==handle);uploads=[];realAccounts=(realAccounts||[]).filter(x=>x.handle!==handle);try{renderFeed(currentId)}catch(e){}try{renderProfile()}catch(e){}}
+}
+let lastBanWarningKey="",lastBanWarningAt=0;
+function banDurationText(days){days=Number(days||0);return days===1?"يوم واحد":days===2?"يومين":days?days+" أيام":""}
+function banRemainingText(until,permanent){
+  if(permanent)return "حظر دائم";
+  const ms=Math.max(0,Number(until||0)-Date.now());
+  const mins=Math.max(1,Math.ceil(ms/60000));
+  if(mins<60)return mins+" دقيقة";
+  const hours=Math.ceil(mins/60);
+  if(hours<48)return hours+" ساعة";
+  return Math.ceil(hours/24)+" أيام";
+}
+function banWarningText(message,moderation,acc){
+  const m=moderation||{};
+  const permanent=!!(m.permanent||(acc&&acc.bannedPermanent));
+  const until=Number(m.bannedUntil||(acc&&acc.bannedUntil)||0);
+  const days=Number(m.days||(acc&&acc.bannedDays)||0);
+  const reason=m.reason||(acc&&acc.bannedReason)||"حظر من إدارة لمحة";
+  const duration=permanent?"حظر دائم":"لمدة "+(banDurationText(days)||banRemainingText(until,false));
+  const untilText=permanent?"":("\nينتهي الحظر: "+new Date(until).toLocaleString("ar",{dateStyle:"full",timeStyle:"short"})+"\nالمدة المتبقية: "+banRemainingText(until,false));
+  return "⚠️ حسابك محظور "+duration+"\nسبب الحظر: "+reason+untilText+"\nحسابك ومنشوراتك مخفية عن الناس طوال الحظر، ويرجع حسابك ومنشوراتك بعد انتهاء المدة أو رفع الحظر بلا حذف.\nإذا تشوفه غلط، قدّم شكوى من الدعم والمساعدة.";
+}
+function showBanWarning(message,moderation,acc){
+  const m=moderation||{};
+  const key=String((acc&&acc.handle)||(serverMe&&serverMe.handle)||"")+"|"+String(m.bannedUntil||(acc&&acc.bannedUntil)||"")+"|"+String(m.reason||(acc&&acc.bannedReason)||"");
+  if(key===lastBanWarningKey&&Date.now()-lastBanWarningAt<15000)return;
+  lastBanWarningKey=key;lastBanWarningAt=Date.now();
+  const text=banWarningText(message,moderation,acc);
+  setTimeout(()=>{try{lamhaConfirm("⚠️ تحذير: حسابك محظور",text,"فهمت",true)}catch(e){toast(text)}},80);
 }
 const SESSION_DEAD_MSG="الخادم المجاني صفّر الحسابات، فحسابك القديم راح منه. اعمل حسابك من جديد بنفس الاسم تحت، وفيديوك ووصفك محفوظين — بعدها اضغط نشر مرة ثانية";
 
@@ -1377,7 +1406,11 @@ async function api(path,opts){
       const e=new Error(SESSION_DEAD_MSG);e.status=401;e.sessionExpired=true;throw e;
     }
     const e=new Error(data.error||"صار خطأ، جرّب مرة ثانية");e.status=r.status;e.code=data.code||"";e.moderation=data.moderation||null;
-    if(e.code==="ACCOUNT_BANNED"&&serverMe)markAccountBanned(serverMe.handle,e.message,e.moderation);
+    if(e.code==="ACCOUNT_BANNED"||e.code==="MODERATION_BAN"){
+      const ownerAcc=serverMe?savedAccounts().find(a=>a.handle===serverMe.handle):null;
+      if(serverMe)markAccountBanned(serverMe.handle,e.message,e.moderation);
+      showBanWarning(e.message,e.moderation,ownerAcc);
+    }
     throw e}
   return data;
 }
@@ -1684,7 +1717,7 @@ async function loadFeed(silent){
     if(!silent)toast(real.length?("وصلت منشورات الناس الحقيقية: "+real.length):"الخادم شغال، ولسا ما في منشورات حقيقية");
     return true;
   }catch(e){
-    if(e.code==="ACCOUNT_BANNED"){feedState="ready";renderFeed(currentId);renderProfile();updateAuthUI();toast(e.message);return false}
+    if(e.code==="ACCOUNT_BANNED"){feedState="ready";renderFeed(currentId);renderProfile();updateAuthUI();return false}
     if(!posts.length){feedState="error";renderFeed(currentId)}
     if(!feedRetried){feedRetried=true;setTimeout(()=>loadFeed(true),5000)}
     scheduleAccountRestore(8000);
@@ -3155,7 +3188,7 @@ async function startGoogleAuth(){
   finally{googleAuthBusy=false;btn.disabled=false;btn.innerHTML=oldTxt}
 }
 async function finishGoogleAuth(code,error){
-  if(error){openAuth();toast(error);return}
+  if(error){openAuth();if(String(error).includes("حسابك محظور"))setTimeout(()=>lamhaConfirm("⚠️ تحذير: حسابك محظور",error,"فهمت",true),80);else toast(error);return}
   if(!code||googleAuthBusy)return;
   googleAuthBusy=true;
   try{
@@ -3175,7 +3208,7 @@ async function finishGoogleAuth(code,error){
     updateAuthUI();updateStats();renderProfile();refreshMyProfile();loadFeed(true);
     toast(d.created?"انفتح حسابك في لمحة من جوجل 🎉 @"+d.me.handle
                    :"دخلت بحساب جوجل ✓ @"+d.me.handle);
-  }catch(e){openAuth();toast(e.message)}
+  }catch(e){openAuth();if(e.code!=="ACCOUNT_BANNED"&&e.code!=="MODERATION_BAN")toast(e.message)}
   finally{googleAuthBusy=false}
 }
 function consumeGoogleReturn(){
@@ -3204,13 +3237,14 @@ $("#authThemeBtn").onclick=()=>{const sh=$("#authSheet");sh.classList.toggle("li
 if(store.get("authLight",false)){$("#authSheet").classList.add("light");$("#authThemeBtn").textContent="🌙"}
 {const b=document.querySelector(".brandImg");if(b)$("#authBrandImg").src=b.src}
 let lamhaConfirmResolve=null;
-function lamhaConfirm(title,text,okText){
+function lamhaConfirm(title,text,okText,hideCancel){
   return new Promise(resolve=>{
     if(lamhaConfirmResolve)lamhaConfirmResolve(false);
     lamhaConfirmResolve=resolve;
     $("#lamhaConfirmTitle").textContent=title;
     $("#lamhaConfirmText").textContent=text;
     $("#lamhaConfirmOk").textContent=okText;
+    $("#lamhaConfirmCancel").style.display=hideCancel?"none":"";
     $("#lamhaConfirmWrap").classList.add("open");
     setTimeout(()=>$("#lamhaConfirmOk").focus(),50);
   });
@@ -3262,7 +3296,7 @@ async function switchToAccount(handle){
   }
   const target=savedAccounts().find(a=>a.handle===handle);
   if(!target)return toast("هذا الحساب مو محفوظ على جوالك");
-  if(bannedSavedAccount(target))return toast(target.bannedMessage||"حسابك محظور في لمحة");
+  if(bannedSavedAccount(target)){showBanWarning(target.bannedMessage,null,target);return}
   switchingAccount=true;store.set("explicitLogout",null);restoreRetryAttempts=0;
   const prevToken=token,prevMe=serverMe,prevActive=store.get("activeSavedHandle",null);
   $$("#switchList [data-switch]").forEach(b=>{
@@ -3289,7 +3323,7 @@ async function switchToAccount(handle){
       renderProfile();updateAuthUI();
     }
     if(restoreLastError&&restoreLastError.includes("محظور")){
-      openSwitchAccounts();toast(restoreLastError);return;
+      openSwitchAccounts();showBanWarning(restoreLastError,null,target);return;
     }
     if(restoreLastError==="server-unreachable"){
       openSwitchAccounts();
@@ -3480,7 +3514,7 @@ function bindSub(){
    instant route. No AI was added back (Mohammed removed it) and no
    fake auto-reply is shown. If the live server is still old/asleep,
    the report is kept on the phone and re-sent automatically. */
-const LAMHA_APP_VERSION="2.71.0";
+const LAMHA_APP_VERSION="2.72.0";
 const SUPPORT_CATEGORIES=["مشكلة في الحساب","مشكلة في النشر","مشكلة في الفيديو أو الصوت","مشكلة في البث","مشكلة في الرسائل","اقتراح تحسين","مشكلة ثانية"];
 function supportStatusLabel(st){
   return {received:"📥 وصل البلاغ",reviewing:"🔎 المساعد يراجعه ويحسّنه",
