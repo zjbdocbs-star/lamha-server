@@ -1078,7 +1078,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <button class="setRow" id="settingsEdit"><span>✏️ تعديل الملف وصورتي</span><span>‹</span></button>
     </div>
     <div class="setGroup">تحديث المنصة الشامل</div>
-    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.132.0 — الأفضل: تحديث شامل</h2>
+    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.133.0 — الأفضل: تحديث شامل</h2>
       <p>🏠 الرئيسية بلا شاشة سوداء والفيديوهات الحقيقية تظهر أول ما تدخل (المحفوظة على جوالك فورًا ثم تتحدث من الخادم) مع زر تحديث 🔄 أعلى الشاشة. 👤 حسابك المحفوظ يرجع أول ما تفتح بلا «زائر» وبلا تسجيل جديد. 👁 المشاهدات حقيقية فقط: مرة واحدة لكل حساب/جهاز، ومشاهدتك لمنشورك ما تزيد العدد، والجديد صفر. 👤 حسابك وجلستك دائمة وتبديل 3 حسابات مباشر. ❤️ منشوراتك ومتابعوك وإعجابك محفوظة. 🔎 بحث أشخاص حقيقي. 🔴 بث كامل الشاشة بضيوف وزر إنهاء أحمر ومشاهدين ورد في الشات وهدايا وعملات كبس. 💬 رسائلك محفوظة ما تختفي. ⚙️ إعدادات وخصوصية مثل فيديوهاتك. 👥 قوائم متابعة ونشاط وإشعارات نظام. 🚫 الحظر فقط بعد شكوى ومراجعة ما حصل بين الطرفين وتأكيد محمد، وعلى الحساب المخالف وحده. لا ذكاء داخل لمحة، ولا حسابات أو فيديوهات وهمية، ولا دفع وهمي.</p>
       <p>خادم لمحة خاص بمحمد: كل شيء ينحفظ — الحسابات والصور والمنشورات والفيديوهات والإعجابات والتعليقات والمتابعون والرسائل والشكاوى وسجل الرقابة والبث — وما ينمسح أي شيء إلا إذا حذفه صاحب الحساب بنفسه. جلسة دائمة لا تنتهي: حسابك المحفوظ يدخل مباشرة أول ما تفتح التطبيق، وتبديل 3 حسابات مباشر، وتحت 18 يدخل البث ويطلع ضيفًا وبس فتح البث لمن عمرهم 18 فأكثر، ولا حظر سب إلا بعد شكوى ومراجعة الطرفين وتأكيد محمد.</p>
       <p id="platformUpdateState">اضغط الزر لفحص الخادم الحي الآن ومعرفة وش صار حيًا فعلًا.</p>
@@ -1088,7 +1088,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
     <div class="setList" style="margin-top:14px">
       <button class="setRow" id="settingsLogout"><span>🚪 تسجيل الخروج</span><span>‹</span></button>
     </div>
-    <p style="color:var(--mut);text-align:center">لمحة 2.132.0 — الأفضل: لا حسابات وهمية ولا فيديوهات وهمية ولا ذكاء داخل المنصة</p>
+    <p style="color:var(--mut);text-align:center">لمحة 2.133.0 — الأفضل: لا حسابات وهمية ولا فيديوهات وهمية ولا ذكاء داخل المنصة</p>
   </section>
 
   <section id="chatWrap" aria-label="محادثة خاصة">
@@ -2105,7 +2105,10 @@ async function api(path,opts){
   opts=opts||{};opts.headers=Object.assign({"Content-Type":"application/json"},opts.headers||{});
   const sentToken=opts.noAuth?"":(opts.authToken||token);
   if(sentToken)opts.headers.Authorization="Bearer "+sentToken;
-  const r=await fetch(API+path,opts);
+  const _ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+  const _tm=_ctl?setTimeout(()=>_ctl.abort(),30000):null;
+  let r;try{r=await fetch(API+path,Object.assign({},opts,_ctl?{signal:_ctl.signal}:{}))}
+  finally{if(_tm)clearTimeout(_tm)}
   const data=await r.json().catch(()=>({ok:false,error:"الخادم ما رد، جرّب بعد شوي"}));
   if(!r.ok||data.ok===false){
     if(r.status===401&&!opts.keepAuth&&!opts._retried&&!/\/api\/lamha\/(login|register|google\/exchange)/.test(path)){
@@ -2443,18 +2446,21 @@ async function loadFeed(silent){
   const epochAtStart=authEpoch,tokenAtStart=token;
   try{
     const d=await Promise.race([api("/api/lamha/feed"),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error("الخادم ما رد")),45000))]);
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error("الخادم ما رد")),25000))]);
     if(epochAtStart!==authEpoch||tokenAtStart!==token)return loadFeed(true);
     serverVideoMaxBytes=Number(d.videoMaxBytes)||0;
     if(!d.me&&(token||savedAccount())){
-      if(await restoreSavedAccount(true))return loadFeed(true);
-      if(token)expireSession();
+      /* Mohammed: «مافي أي فيديو» — feed already arrived but awaiting
+         account restore (many retries, no fetch timeout) blocked render
+         forever on «جارٍ تحميل الفيديوهات». Render real posts FIRST;
+         restore runs in background and reloads feed when it succeeds. */
       if(savedAccounts().length&&!store.get("explicitLogout",null)){
-        scheduleAccountRestore(5000);
+        scheduleAccountRestore(300);
         if(!sessionNoticeShown){sessionNoticeShown=true;
           setTimeout(()=>toast("حساباتك محفوظة على جوالك ما اختفت ✓ جارٍ استرجاعها تلقائيًا…"),600)}
-      }else if(!sessionNoticeShown){sessionNoticeShown=true;
-        setTimeout(()=>{openAuth();toast(SESSION_DEAD_MSG)},600)}
+      }else if(token){expireSession();
+        if(!sessionNoticeShown){sessionNoticeShown=true;
+          setTimeout(()=>{openAuth();toast(SESSION_DEAD_MSG)},600)}}
     }
     realAccounts=d.accounts||[];liveRooms=d.lives||[];
     if(d.me&&d.me.settings){mySettings=d.me.settings;store.set("mySettings",mySettings)}
@@ -2488,7 +2494,7 @@ async function loadFeed(silent){
   }catch(e){
     if(e.code==="ACCOUNT_BANNED"){feedState="ready";renderFeed(currentId);renderProfile();updateAuthUI();return false}
     if(!posts.length){feedState="error";renderFeed(currentId)}
-    if(!feedRetried){feedRetried=true;setTimeout(()=>loadFeed(true),5000)}
+    feedRetried=true;setTimeout(()=>loadFeed(true),6000) /* keep retrying while free server wakes; never stuck */
     scheduleAccountRestore(8000);
     if(!silent)toast("الخادم المجاني نايم أو ما رد، انتظر دقيقة وجرّب");return false}
 }
@@ -3052,7 +3058,7 @@ function mediaFailed(el){
 function feedEmptyHTML(){
   const brand='<div style="font-size:44px">✨</div>';
   if(feedState==="loading")
-    return `<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">جارٍ تحميل الفيديوهات…</b><br>الفيديوهات الحقيقية تظهر هنا أول ما تصل.</div>`;
+    return `<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">جارٍ تحميل الفيديوهات…</b><br>الخادم المجاني يصحى الآن، الفيديوهات الحقيقية تظهر أول ما تصل.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="loadFeed(false)">🔄 إعادة المحاولة</button></div>`;
   if(feedState==="error")
     return `<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">ما قدرنا نحمّل الفيديوهات</b><br>الخادم المجاني نايم أو ما رد، مو غلطك.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="loadFeed(false)">🔄 إعادة المحاولة</button></div>`;
   if(mode==="friends")return friendsEmptyHTML();
@@ -3703,7 +3709,7 @@ $$("[data-quick-toggle]").forEach(b=>b.onclick=async()=>{
   toast(k==="private"?(mySettings.private?"حسابك صار خاصًا 🔒":"حسابك صار عامًا 🌍"):(mySettings.showActivity!==false?"حالة النشاط شغالة 🟢":"حالة النشاط مقفلة"));
 });
 $("#topSearch").onclick=()=>{showPage("discover");setTimeout(()=>$("#searchInput").focus(),150)};
-$("#topRefresh").onclick=()=>{showPage("home");loadFeed(false)}; /* 2.132.0 visible refresh */
+$("#topRefresh").onclick=()=>{showPage("home");loadFeed(false)}; /* 2.133.0 visible refresh */
 /* profile: cover, avatar, real stats, bio, highlights, pinned grid (screenshot layout, Lamha identity) */
 let viewing=null; // null = my profile; else public user object from server
 let profilePosts=[], profileReposts=[], ptab="posts";
@@ -5067,7 +5073,7 @@ function bindSub(){
    instant route. No AI was added back (Mohammed removed it) and no
    fake auto-reply is shown. If the live server is still old/asleep,
    the report is kept on the phone and re-sent automatically. */
-const LAMHA_APP_VERSION="2.132.0";
+const LAMHA_APP_VERSION="2.133.0";
 let lamhaLastError="";window.addEventListener("error",e=>{lamhaLastError=String((e&&e.message)||"خطأ في التطبيق").slice(0,160)});window.addEventListener("unhandledrejection",e=>{lamhaLastError=String((e&&e.reason&&e.reason.message)||e.reason||"خطأ في التطبيق").slice(0,160)});
 function lamhaDiagnostics(page){return{appVersion:LAMHA_APP_VERSION,page:page||"lamha",platform:(navigator.userAgent||"").slice(0,60),country:(serverMe&&serverMe.country)||"",language:(serverMe&&serverMe.language)||"",online:navigator.onLine?"online":"offline",lastError:lamhaLastError||"لا يوجد خطأ مسجل",screen:(window.innerWidth||0)+"x"+(window.innerHeight||0)}}
 const SUPPORT_CATEGORIES=["مشكلة في الحساب","مشكلة في النشر","مشكلة في الفيديو أو الصوت","مشكلة في البث","مشكلة في الرسائل","اقتراح تحسين","مشكلة ثانية"];

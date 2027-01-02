@@ -6,7 +6,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const DATA_FILE=process.env.CHAT_GH_DATA_FILE||path.join(__dirname,'chat-gh-data.json');
-const VERSION='2.3.0',MAX_BODY=5*1024*1024,MAX_MEDIA=3_400_000,STATUS_TTL=864e5;
+const VERSION='2.4.0',MAX_BODY=5*1024*1024,MAX_MEDIA=3_400_000,STATUS_TTL=864e5;
 let db={users:[],sessions:[],messages:[],groups:[],statuses:[],communities:[],channels:[],channelPosts:[],events:[],broadcasts:[],calls:[],signals:[],scheduledCalls:[],};
 try{if(fs.existsSync(DATA_FILE))db=Object.assign(db,JSON.parse(fs.readFileSync(DATA_FILE,'utf8')))}catch(e){console.error(e.message)}
 for(const k of Object.keys(db))if(!Array.isArray(db[k]))db[k]=[];
@@ -19,7 +19,7 @@ const hash=(pw,salt)=>crypto.scryptSync(String(pw),salt,64).toString('hex');
 const DEF_PRIV={lastSeen:'everyone',online:'everyone',photo:'everyone',about:'everyone',links:'everyone',status:'everyone',readReceipts:true,disappearing:0,groups:'everyone',liveLocation:'nobody',silenceUnknownCalls:false,appLock:false,chatLock:false,cameraEffects:true};
 const DEF_SET={theme:'light',wallpaper:'sand',brightness:100,bubble:'indigo',icon:'indigo',notifications:true,msgNotif:true,groupNotif:true,callNotif:true,statusNotif:true,vibrate:true,sound:true,enterSend:false,mediaQuality:'auto',autoDownload:true};
 function ensure(u){u.privacy=Object.assign({},DEF_PRIV,u.privacy||{});u.settings=Object.assign({},DEF_SET,u.settings||{});
- u.favorites=u.favorites||[];u.blocked=u.blocked||[];u.starred=u.starred||[];u.lists=u.lists||[];u.phone=u.phone||'';u.twoStep=u.twoStep||'';return u}
+ u.favorites=u.favorites||[];u.blocked=u.blocked||[];u.starred=u.starred||[];u.lists=u.lists||[];u.archived=u.archived||[];u.muted=u.muted||[];u.pinned=u.pinned||[];u.phone=u.phone||'';u.twoStep=u.twoStep||'';return u}
 db.users.forEach(ensure);
 function isContact(a,b){return db.messages.some(m=>!m.conv.startsWith('g:')&&m.conv.split(':').includes(a)&&m.conv.split(':').includes(b))}
 function canSee(viewer,u,field){if(!viewer||viewer.id===u.id)return true;const v=(u.privacy||{})[field]||'everyone';
@@ -29,7 +29,7 @@ function pub(u,viewer){ensure(u);const seeLS=canSee(viewer,u,'lastSeen'),seeOn=c
   bio:canSee(viewer,u,'about')?u.bio||'':'',avatar:canSee(viewer,u,'photo')?u.avatar||'':'',
   online:seeOn&&now()-(u.lastSeen||0)<45000,lastSeen:seeLS?u.lastSeen||0:0}}
 function meFull(u){ensure(u);return{...pub(u,u),email:u.email,privacy:u.privacy,settings:u.settings,
- favorites:u.favorites,blocked:u.blocked,starred:u.starred,lists:u.lists}}
+ favorites:u.favorites,blocked:u.blocked,starred:u.starred,lists:u.lists,archived:u.archived,muted:u.muted,pinned:u.pinned}}
 function send(res,code,obj){res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});res.end(JSON.stringify(obj))}
 function body(req){return new Promise((res,rej)=>{let s=0;const c=[];req.on('data',x=>{s+=x.length;if(s>MAX_BODY){rej(new Error('too_large'));req.destroy()}else c.push(x)});
  req.on('end',()=>{try{res(c.length?JSON.parse(Buffer.concat(c).toString()):{})}catch{rej(new Error('bad'))}});req.on('error',rej)})}
@@ -60,7 +60,7 @@ function canAccess(u,conv){const g=groupOf(conv);if(g)return g.members.includes(
 function msgOut(m,viewer){const s=db.users.find(x=>x.id===m.from);
  return{id:m.id,conv:m.conv,from:m.from,fromName:s?s.name:'',kind:m.kind,text:m.text||'',media:m.media||'',
   meta:m.meta||{},at:m.at,read:(m.readBy||[]).some(x=>x!==m.from),starred:viewer?(viewer.starred||[]).includes(m.id):false,
-  votes:m.votes||{}}}
+  votes:m.votes||{},reactions:m.reactions||{},replyTo:m.replyTo||null,editedAt:m.editedAt||0,deleted:!!m.deleted}}
 const KINDS=['text','image','audio','document','location','contact','poll','event'];
 function makeMsg(me,conv,b){const kind=KINDS.includes(b.kind)?b.kind:'text',text=String(b.text||'').slice(0,4000),media=String(b.media||'');
  if(kind==='text'&&!text.trim())throw new Error('اكتب رسالة');
@@ -70,7 +70,9 @@ function makeMsg(me,conv,b){const kind=KINDS.includes(b.kind)?b.kind:'text',text
   if(!meta.question||meta.options.length<2)throw new Error('الاستطلاع يحتاج سؤالًا وخيارين على الأقل')}
  if(kind==='location'&&(!isFinite(+meta.lat)||!isFinite(+meta.lng)))throw new Error('الموقع غير صالح');
  const ttl=+(me.privacy.disappearing||0);
- const m={id:id(),conv,from:me.id,kind,text,media:['image','audio','document'].includes(kind)?media:'',meta,at:now(),readBy:[me.id],votes:{},expiresAt:ttl?now()+ttl*1000:0};
+ let replyTo=null;if(b.replyTo){const r=db.messages.find(x=>x.id===b.replyTo&&x.conv===conv);
+  if(r)replyTo={id:r.id,fromName:(db.users.find(x=>x.id===r.from)||{}).name||'',text:r.deleted?'رسالة محذوفة':(r.text||{image:'📷 صورة',audio:'🎤 صوتية'}[r.kind]||'رسالة').slice(0,140)}}
+ const m={id:id(),conv,from:me.id,kind,text,media:['image','audio','document'].includes(kind)?media:'',meta,at:now(),readBy:[me.id],votes:{},reactions:{},replyTo,expiresAt:ttl?now()+ttl*1000:0};
  db.messages.push(m);save();return m}
 
 function chatGhHealth(){return{app:'whatsapp-gh',version:VERSION,path:'/chat-gh',auth:'phone-secret',
@@ -129,7 +131,7 @@ async function handleChatGh(req,res,pathname){const url=new URL(req.url,'http://
   if(p==='/api/settings'&&req.method==='POST'){const b=await body(req);
    if(b.privacy)for(const k of Object.keys(DEF_PRIV))if(b.privacy[k]!==undefined)me.privacy[k]=b.privacy[k];
    if(b.settings)for(const k of Object.keys(DEF_SET))if(b.settings[k]!==undefined)me.settings[k]=b.settings[k];
-   for(const k of['favorites','blocked','starred'])if(Array.isArray(b[k]))me[k]=[...new Set(b[k].map(String))].slice(0,500);
+   for(const k of['favorites','blocked','starred','archived','muted','pinned'])if(Array.isArray(b[k]))me[k]=[...new Set(b[k].map(String))].slice(0,500);
    if(Array.isArray(b.lists))me.lists=b.lists.slice(0,30).map(l=>({id:String(l.id||id()),name:String(l.name||'قائمة').slice(0,40),
     convs:Array.isArray(l.convs)?l.convs.map(String).slice(0,200):[]}));
    save();return send(res,200,{user:meFull(me)})}
@@ -159,10 +161,10 @@ async function handleChatGh(req,res,pathname){const url=new URL(req.url,'http://
     else{const oid=c.conv.split(':').find(x=>x!==me.id)||me.id;other=db.users.find(x=>x.id===oid);
      title=oid===me.id?me.name+' (أنت)':other?other.name:'شخص';avatar=other?pub(other,me).avatar:''}
     return{conv:c.conv,title,avatar,members,communityId,other:other?pub(other,me):null,unread:c.unread,
-     favorite:me.favorites.includes(c.conv),lastText:label(c.last),lastAt:c.last?c.last.at:0,
+     favorite:me.favorites.includes(c.conv),archived:me.archived.includes(c.conv),muted:me.muted.includes(c.conv),pinned:me.pinned.includes(c.conv),lastText:label(c.last),lastAt:c.last?c.last.at:0,
      lastFromMe:c.last?c.last.from===me.id:false,lastRead:c.last?(c.last.readBy||[]).some(x=>x!==c.last.from):false,
      isGroup:c.conv.startsWith('g:'),isSelf:c.conv===convKey(me.id,me.id)}})
-    .sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
+    .sort((a,b)=>((b.pinned?1:0)-(a.pinned?1:0))||((b.lastAt||0)-(a.lastAt||0)));
    return send(res,200,{conversations:list})}
   if(p==='/api/messages'){const conv=String(url.searchParams.get('conv')||'');
    if(!canAccess(me,conv))return send(res,403,{error:'ما تقدر تشوف هذه المحادثة'});
@@ -185,6 +187,26 @@ async function handleChatGh(req,res,pathname){const url=new URL(req.url,'http://
    const g=groupOf(conv);if(g&&g.announcement&&g.owner!==me.id)return send(res,403,{error:'الإعلانات للمشرف فقط'});
    try{const m=makeMsg(me,conv,b);return send(res,200,{message:msgOut(m,me)})}
    catch(e){return send(res,400,{error:e.message})}}
+  if(p==='/api/message/react'&&req.method==='POST'){const b=await body(req);
+   const m=db.messages.find(x=>x.id===b.messageId);if(!m||!canAccess(me,m.conv))return send(res,404,{error:'الرسالة غير موجودة'});
+   const e=String(b.emoji||'').slice(0,4);m.reactions=m.reactions||{};
+   if(!e||m.reactions[me.id]===e)delete m.reactions[me.id];else m.reactions[me.id]=e;
+   save();return send(res,200,{message:msgOut(m,me)})}
+  if(p==='/api/message/edit'&&req.method==='POST'){const b=await body(req);
+   const m=db.messages.find(x=>x.id===b.messageId);
+   if(!m||m.from!==me.id)return send(res,403,{error:'تقدر تعدّل رسائلك بس'});
+   if(m.kind!=='text'||m.deleted)return send(res,400,{error:'هذه الرسالة ما تتعدّل'});
+   const text=String(b.text||'').trim().slice(0,4000);if(!text)return send(res,400,{error:'اكتب الرسالة'});
+   m.text=text;m.editedAt=now();save();return send(res,200,{message:msgOut(m,me)})}
+  if(p==='/api/message/delete'&&req.method==='POST'){const b=await body(req);
+   const m=db.messages.find(x=>x.id===b.messageId);
+   if(!m||m.from!==me.id)return send(res,403,{error:'تقدر تحذف رسائلك بس'});
+   m.deleted=true;m.text='';m.media='';m.meta={};save();return send(res,200,{message:msgOut(m,me)})}
+  if(p==='/api/chat/flags'&&req.method==='POST'){const b=await body(req),conv=String(b.conv||'');
+   if(!canAccess(me,conv))return send(res,403,{error:'ما تقدر توصل لهذه المحادثة'});
+   for(const k of['archived','muted','pinned','favorites'])if(b[k]!==undefined)
+    me[k]=b[k]?[...new Set([...me[k],conv])]:me[k].filter(x=>x!==conv);
+   save();return send(res,200,{user:meFull(me)})}
   if(p==='/api/poll/vote'&&req.method==='POST'){const b=await body(req);
    const m=db.messages.find(x=>x.id===b.messageId&&x.kind==='poll');
    if(!m||!canAccess(me,m.conv))return send(res,404,{error:'الاستطلاع غير موجود'});
