@@ -29,3 +29,18 @@ services:
         value: lamha-server
       - key: LAMHA_EXTERNAL_MEDIA_BUDGET_BYTES
         value: "4294967296"
+      # وتساب GH: مزود SMS من لوحة Render فقط، بدونه لا رمز وهمي ولا حساب قبل الرمز
+      - key: SMS_PROVIDER
+        sync: false
+      - key: SMS_FROM
+        sync: false
+      - key: SMS_ACCOUNT_SID
+        sync: false
+      - key: SMS_API_KEY
+        sync: false
+      - key: SMS_API_SECRET
+        sync: false
+      - key: SMS_WEBHOOK_URL
+        sync: false
+      - key: SMS_WEBHOOK_TOKEN
+        sync: false

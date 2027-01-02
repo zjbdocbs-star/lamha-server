@@ -56,6 +56,21 @@ button{border:0;background:none;cursor:pointer}
 .disc{width:42px;height:42px;border-radius:50%;background:conic-gradient(#222,#555,#111,#666,#222);border:9px solid #161616;display:grid;place-items:center;font-size:13px;animation:spin 4s linear infinite}
 .heartBurst{position:absolute;z-index:8;font-size:110px;color:#ff3b5c;transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none;text-shadow:0 10px 30px #000a}
 .heartBurst.go{animation:burst .75s ease-out}
+.coinChip{background:#000a;color:#ffd98a;border:1px solid #ffb52e88;border-radius:99px;padding:5px 11px;font-weight:1000;font-size:13px;pointer-events:auto;white-space:nowrap}
+.coinChip small{color:#fff;font-size:11px}
+.coinChip.pulse{animation:coinPulse .45s ease-out}
+@keyframes coinPulse{40%{transform:scale(1.18);background:#ffb52e;color:#3a2400}}
+.tapCoinFloat{position:absolute;z-index:9;font-size:30px;font-weight:1000;color:#ffd98a;text-shadow:0 3px 14px #000;pointer-events:none;transform:translate(-50%,-50%);animation:coinUp 1.15s ease-out forwards}
+@keyframes coinUp{to{transform:translate(-50%,-190%) scale(1.25);opacity:0}}
+.followChip{background:#e8324a;color:#fff;border-radius:99px;padding:5px 14px;font-weight:1000;font-size:13px;pointer-events:auto;white-space:nowrap}
+.followChip.on{background:#ffffff2b;color:#fff}
+.msgChip{background:#00c2a8;color:#03211c;border-radius:99px;padding:5px 13px;font-weight:1000;font-size:13px;pointer-events:auto;white-space:nowrap}
+.liveRankRow{position:absolute;top:calc(104px + var(--safeT));right:10px;left:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;color:#fff}
+.liveRankRow .camChip{font-weight:1000}
+.guestTile .gPts{position:absolute;top:4px;right:4px;background:#000b;color:#ffd98a;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:1000;z-index:2}
+.liveBar button svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.liveBar #liveGiftBtn svg{stroke:#ff8fa0}
+.liveBar #liveLikeBtn svg{fill:#e8324a;stroke:#ff8fa0}
 @keyframes burst{25%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(-8deg)}100%{opacity:0;transform:translate(-50%,-90%) scale(1.3)}}
 .pausedMark{position:absolute;inset:0;display:none;place-items:center;z-index:4;font-size:84px;color:#ffffffcc;text-shadow:0 8px 30px #000}
 .post.paused .pausedMark{display:grid}
@@ -73,7 +88,7 @@ button{border:0;background:none;cursor:pointer}
 .iconBtn{width:40px;height:40px;border-radius:50%;background:#00000066;display:grid;place-items:center;font-size:20px}
 @media(max-width:430px){.logo{font-size:21px}.brandImg{width:40px;height:40px}.tabs{gap:12px;font-size:14.5px}.liveBadge{padding:5px 7px;font-size:12px}.iconBtn{width:36px;height:36px}}
 /* ===== bottom nav ===== */
-#nav{position:absolute;right:0;left:0;bottom:0;height:var(--navH);z-index:30;background:#070b0df2;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--safeB)}
+#nav{position:absolute;right:0;left:0;bottom:0;height:var(--navH);z-index:30;background:#070b0df2;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:var(--safeB)}
 #nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;color:#aeb9c1;font-weight:700;white-space:nowrap;min-width:0;padding:0 2px}
 #nav button .n{font-size:21px;line-height:1}
 #nav button.on{color:#fff}
@@ -263,6 +278,7 @@ label{font-size:13px;color:var(--mut);font-weight:800}
 .setCard ul{margin:6px 0;padding-inline-start:20px;color:#d7e2e8}
 .liveBadge{background:#e8324a;color:#fff;border-radius:8px;padding:3px 10px;font-weight:1000;font-size:13px}
 #liveBtn{pointer-events:auto}
+#top button{pointer-events:auto}
 .editOverlay{position:absolute;right:14px;left:86px;bottom:118px;z-index:5;font-size:22px;font-weight:1000;text-shadow:0 2px 12px #000;text-align:center}
 .setGroup{color:var(--mut);font-weight:1000;margin:18px 4px 4px;font-size:13px}
 .setList{background:#12181d;border:1px solid var(--line);border-radius:16px;padding:4px 16px}
@@ -444,6 +460,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
 .liveOverlayIn{padding:0 14px 8px}
 #liveChat{max-height:17vh;overflow-y:auto;line-height:1.65;font-size:14.5px;text-shadow:0 1px 6px #000;margin-bottom:8px}
 #liveChat b{color:#ffd98a}
+.liveChatRow{cursor:pointer;padding:2px 0}.liveChatRow .replyTag{color:#7ef0dd;font-weight:1000}
 .liveWelcome{font-size:14.5px;line-height:1.75;font-weight:700;text-shadow:0 1px 6px #000;margin-bottom:8px}
 .liveHostChip{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:1000;text-shadow:0 1px 6px #000}
 .liveHostChip .avatar{width:36px;height:36px;font-size:16px}
@@ -526,6 +543,12 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
 .liveStage[data-bg="sunset"]{background:linear-gradient(160deg,#4a1030,#e8762e)}
 .liveStage[data-bg="night"]{background:linear-gradient(160deg,#050510,#1d2b5a)}
 .liveStage[data-bg="gold"]{background:linear-gradient(160deg,#4a3405,#c9962e)}
+/* Mohammed 2026-12-30 «وين زر إنهاء البث» + «وين زر أشوف من البث»:
+   end + viewers always visible on top, above chat/hearts/paused tag. */
+#liveEndBtn{position:relative;z-index:30;pointer-events:auto;background:#e8324a;color:#fff;font-weight:1000;border-radius:99px;padding:9px 16px;font-size:14.5px;box-shadow:0 2px 14px #000a;flex:0 0 auto}
+#liveRoomInfo{position:relative;z-index:30;pointer-events:auto;background:#000c;color:#fff;border-radius:99px;padding:8px 14px;font-weight:1000;font-size:13.5px;flex:0 0 auto}
+.liveTop{z-index:25}
+#endConfirm{z-index:40}
 #livePausedTag{position:absolute;top:calc(104px + var(--safeT));inset-inline-start:12px;z-index:3;pointer-events:none;background:#0009;border-radius:99px;padding:6px 14px;color:#fff;font-size:14px;font-weight:1000}
 .topViewerChip{background:#ffb52e;color:#111;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:1000}
 .camChip{background:#000a;color:#fff;border-radius:99px;padding:6px 13px;font-weight:1000;font-size:13px}
@@ -860,7 +883,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <button id="tabFollowing">أتابعهم</button>
       <button id="tabForYou" class="on">لك</button>
     </nav>
-    <span style="display:flex;gap:6px;align-items:center"><button class="liveBadge" id="liveBtn">🔴 بث</button><button class="iconBtn" id="topSearch" aria-label="بحث">⌕</button></span>
+    <span style="display:flex;gap:6px;align-items:center"><button class="coinChip" id="topCoins" aria-label="عملاتي من كبس الفيديو والبث">🪙 0 <small>اليوم 0/100</small></button><button class="liveBadge" id="liveBtn">🔴 بث</button><button class="iconBtn" id="topSearch" aria-label="بحث">⌕</button></span>
   </header>
 
   <section class="page" id="discoverPage">
@@ -1055,7 +1078,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <button class="setRow" id="settingsEdit"><span>✏️ تعديل الملف وصورتي</span><span>‹</span></button>
     </div>
     <div class="setGroup">تحديث المنصة الشامل</div>
-    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.122.0 — شراء العملات عبر Google Play داخل التطبيق، والعملات تدخل بعد تحقق الخادم من الشراء</h2>
+    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.129.0 — إعجاب الفيديو صار ينحفظ: ضغطة قلب واحدة إعجاب واحد يبقى أحمر بعد إغلاق التطبيق وتبديل الحساب، وينحفظ على جوالك والخادم</h2>
       <p>خادم لمحة خاص بمحمد: كل شيء ينحفظ — الحسابات والصور والمنشورات والفيديوهات والإعجابات والتعليقات والمتابعون والرسائل والشكاوى وسجل الرقابة والبث — وما ينمسح أي شيء إلا إذا حذفه صاحب الحساب بنفسه. جلسة دائمة لا تنتهي: حسابك المحفوظ يدخل مباشرة أول ما تفتح التطبيق، وتبديل 3 حسابات مباشر، وتحت 18 يدخل البث ويطلع ضيفًا وبس فتح البث لمن عمرهم 18 فأكثر، ولا حظر سب إلا بعد شكوى ومراجعة الطرفين وتأكيد محمد.</p>
       <p id="platformUpdateState">اضغط الزر لفحص الخادم الحي الآن ومعرفة وش صار حيًا فعلًا.</p>
       <button class="primary" id="platformUpdateCheck">🔄 افحص الخادم وحدّث كل شيء</button>
@@ -1064,7 +1087,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
     <div class="setList" style="margin-top:14px">
       <button class="setRow" id="settingsLogout"><span>🚪 تسجيل الخروج</span><span>‹</span></button>
     </div>
-    <p style="color:var(--mut);text-align:center">لمحة 2.122.0 — لا حسابات وهمية ولا فيديوهات وهمية</p>
+    <p style="color:var(--mut);text-align:center">لمحة 2.129.0 — لا حسابات وهمية ولا فيديوهات وهمية</p>
   </section>
 
   <section id="chatWrap" aria-label="محادثة خاصة">
@@ -1089,6 +1112,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
   </section>
   <nav id="nav">
     <button data-page="home" class="on"><span class="n">⌂</span>الرئيسية</button>
+    <button data-page="discover"><span class="n">🧭</span>اكتشف</button>
     <button data-page="friends"><span class="n">🤝</span>الأصدقاء</button>
     <button id="createBtn"><span class="plus">+</span></button>
     <button data-page="inbox"><span class="n">✉</span>الوارد<span id="inboxNavBadge"></span></button>
@@ -1204,11 +1228,15 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <input type="file" id="soundFileInput" accept="audio/mpeg,audio/mp4,audio/ogg,audio/webm,audio/x-m4a,audio/aac,audio/wav,.mp3,.m4a,.ogg,.webm,.aac,.wav" hidden>
       <input type="file" id="creativeImageFile" accept="image/*" hidden>
       <div class="pubRow"><span>🔴 بث مباشر<small>افتح بثك بالكاميرا بدل النشر</small></span><button class="ghost" id="openLiveBtn" style="width:auto;padding:9px 16px">LIVE</button></div>
+      <div id="uploadProgressWrap" hidden style="margin:10px 0">
+        <div style="height:10px;border-radius:99px;background:#ffffff22;overflow:hidden"><div id="uploadProgressBar" style="height:100%;width:0%;background:#fe2c55;border-radius:99px;transition:width .3s"></div></div>
+        <p id="uploadProgressText" style="color:var(--mut);text-align:center;margin:6px 0 0;font-weight:800">جارٍ الرفع 0٪</p>
+      </div>
       <div class="pubBtns">
         <button class="ghost" id="saveDraftBtn">حفظ كمسودة</button>
         <button class="primary" id="publishBtn" disabled style="opacity:.45">نشر</button>
       </div>
-      <p style="color:var(--mut);line-height:1.8;font-size:13px">المسودة تنحفظ بملفها على جوالك في IndexedDB وما تضيع إذا سكّرت التطبيق، وبياناتها تتزامن مع الخادم إذا كان محدّثًا. النشر يرفع منشورك للخادم المجاني ويراه الناس؛ حد الفيديو 100 ميجا في الخادم المحدّث وقد يكون 8 ميجا في الحي القديم.</p>
+      <p style="color:var(--mut);line-height:1.8;font-size:13px">المسودة تنحفظ بملفها على جوالك في IndexedDB وما تضيع إذا سكّرت التطبيق، وبياناتها تتزامن مع الخادم إذا كان محدّثًا. النشر يرفع فيديوك بأجزاء صغيرة ويكمل من وين وقف إذا انقطع النت، وما يظهر للناس إلا بعد اكتمال الرفع؛ قبله يظهر «جارٍ الرفع» عندك وحدك. حد الفيديو 100 ميجا في الخادم المحدّث، والحي القديم يقبل حتى 8 ميجا بمسار محصّن بإعادة محاولة ومسودتك محفوظة.</p>
       </div>
     </div>
   </div>
@@ -1473,7 +1501,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
           <video id="liveVideo" playsinline autoplay></video>
           <div class="liveShade"></div>
           <div class="liveTopBar">
-            <span class="liveHostTop"><span class="avatar" id="liveTopAvatar" style="background:linear-gradient(135deg,#00c2a8,#ffb52e)">ل</span><b><span id="liveTopName">المضيف</span><small id="liveTopLikes">❤️ 0</small></b></span>
+            <span class="liveHostTop"><span class="avatar" id="liveTopAvatar" style="background:linear-gradient(135deg,#00c2a8,#ffb52e)">ل</span><b><span id="liveTopName">المضيف</span><small id="liveTopLikes">❤️ 0</small></b></span><button class="followChip" id="liveFollowBtn">متابعة +</button><button class="msgChip" id="liveMsgBtn" hidden>مراسلة 💬</button><button class="coinChip" id="liveCoins" aria-label="عملاتي من كبس الشخص في البث">🪙 0 <small>اليوم 0/100</small></button>
             <button class="rankChip" id="liveRankHour">🏆<small>ترتيب الساعة</small></button>
             <button class="rankChip" id="liveRankFriends">👥<small>ترتيب الأصدقاء</small></button>
             <span style="flex:1"></span>
@@ -1482,7 +1510,8 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
             <button class="liveTopBtn" id="liveRoomMicBtn" aria-label="الميكروفون">🎙</button>
             <button class="liveTopBtn" id="liveRoomFlipBtn" aria-label="قلب الكاميرا">🔄</button>
           </div>
-          <div class="liveTop" style="top:calc(60px + var(--safeT))"><span class="liveBadge">LIVE</span><span class="camChip" id="liveRoomInfo">👁 0</span><span class="topViewerChip" id="liveTopViewer" hidden></span><span class="camChip" id="liveRoomCamLabel">الكاميرا الأمامية</span></div>
+          <div class="liveRankRow"><span class="camChip" id="liveRankLikes">❤️ 0 إعجاب</span><span class="camChip" id="liveRankGifts">🎁 0 نقطة هدايا</span><span class="camChip" id="liveTapChip">🪙 اكبس الشخص واحصل عملات · اليوم 0/100</span></div>
+          <div class="liveTop" style="top:calc(60px + var(--safeT))"><span class="liveBadge">LIVE</span><button id="liveEndBtn" hidden>إنهاء البث</button><button id="liveRoomInfo" aria-label="شوف من في البث">👁 المشاهدون 0</button><span class="topViewerChip" id="liveTopViewer" hidden></span><span class="camChip" id="liveRoomCamLabel">الكاميرا الأمامية</span></div>
           <div id="liveHearts"></div><div id="liveGiftBanner"></div>
           <div id="livePollBar" hidden></div>
           <div id="livePausedTag" hidden>⏸ إيقاف مؤقت</div>
@@ -1498,16 +1527,16 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
               <div class="commentRow"><input id="liveChatInput" maxlength="200" placeholder="اكتب في البث…"><button id="liveChatSend">إرسال</button></div>
             </div>
             <div class="liveBar">
-              <button id="liveEventsBtn" aria-label="أحداث البث"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></button>
               <button id="liveShareBtn" aria-label="مشاركة البث"><svg viewBox="0 0 24 24"><path d="M13 4l7 7-7 7v-4C7 14 4.5 16 3 19c0-7 3.5-11 10-11z"/></svg></button>
-              <button id="liveFxBtn2" aria-label="المؤثرات"><svg viewBox="0 0 24 24"><path d="M5 19L15.5 8.5M17 3l.7 2 2 .7-2 .7L17 8.4l-.7-2-2-.7 2-.7zM20 10l.5 1.5L22 12l-1.5.5L20 14l-.5-1.5L18 12l1.5-.5z"/></svg></button>
-              <button id="liveMoreBtn" aria-label="المزيد"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
-              <span class="sp"></span>
-              <button id="liveGiftBtn" aria-label="هدايا البث" style="font-size:22px">🎁</button>
-              <button id="liveToolsBtn" aria-label="أدوات المضيف" style="font-size:22px">🧰</button>
-              <button id="liveLikeBtn" aria-label="إعجاب بالبث" style="font-size:22px">❤️</button>
+              <button id="liveGiftBtn" aria-label="هدايا البث"><svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5.5 12v8h13v-8M12 8v12M12 8c-4 0-4.5-4.5-2-4.5S12 8 12 8zm0 0c4 0 4.5-4.5 2-4.5S12 8 12 8z"/></svg></button>
+              <button id="liveLikeBtn" aria-label="إعجاب بالبث وكبس الشخص"><svg viewBox="0 0 24 24"><path d="M12 20.5S3.5 15 3.5 9.3C3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2 .8-1.2 2.2-2 3.8-2 2.5 0 4.7 1.9 4.7 4.8 0 5.7-8.5 11.2-8.5 11.2z"/></svg></button>
               <button id="liveGuestBtn" aria-label="طلوع ضيف في البث"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 1 0-6.4-6.4l-1.5 1.5M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 1 0 6.4 6.4l1.5-1.5"/></svg><span class="bdg" id="liveGuestBadge" hidden></span></button>
-              <button id="liveViewersBtn" aria-label="المشاهدون"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.4"/><path d="M3 20c1-3.6 3.2-5.4 6-5.4s5 1.8 6 5.4M16 5.6a3.4 3.4 0 0 1 0 5.9M17.6 14.9c1.8.7 3 2.3 3.6 5.1"/></svg></button>
+              <button id="liveViewersBtn" aria-label="شوف من في البث"><span class="bdg" id="liveViewersBadge" hidden>0</span><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.4"/><path d="M3 20c1-3.6 3.2-5.4 6-5.4s5 1.8 6 5.4M16 5.6a3.4 3.4 0 0 1 0 5.9M17.6 14.9c1.8.7 3 2.3 3.6 5.1"/></svg></button>
+              <span class="sp"></span>
+              <button id="liveEventsBtn" aria-label="أحداث البث"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></button>
+              <button id="liveFxBtn2" aria-label="المؤثرات"><svg viewBox="0 0 24 24"><path d="M5 19L15.5 8.5M17 3l.7 2 2 .7-2 .7L17 8.4l-.7-2-2-.7 2-.7zM20 10l.5 1.5L22 12l-1.5.5L20 14l-.5-1.5L18 12l1.5-.5z"/></svg></button>
+              <button id="liveToolsBtn" aria-label="أدوات المضيف"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5.2-3.8l-2.6 2.6 1.4 2.4 3-.6a4 4 0 0 1-5.3 4.4L8 19.6a2 2 0 0 1-2.8-2.8l8.1-8.1a4 4 0 0 1 1.2-2.2z"/></svg></button>
+              <button id="liveMoreBtn" aria-label="المزيد"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
             </div>
           </div>
           <div class="livePanel" id="livePanel" hidden></div>
@@ -1520,8 +1549,8 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
             <button class="qBtn" id="gqFindSeat">ابحث عن مكان متاح لضيف</button>
           </div>
           <div id="liveSummary" hidden></div>
-          <div id="endConfirm" hidden>هل تريد إنهاء بثك؟
-            <div class="row"><button id="endCancelBtn">إلغاء</button><button id="endNowBtn">الإنهاء الآن</button></div>
+          <div id="endConfirm" hidden>هل تريد إنهاء بثك؟ بتنطفي الكاميرا والميكروفون وينتهي البث عند المشاهدين.
+            <div class="row"><button id="endCancelBtn">إلغاء</button><button id="endNowBtn">إنهاء البث الآن</button></div>
           </div>
         </div>
       </div>
@@ -1545,6 +1574,41 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
   <div id="toast"></div>
 </div>
 
+<script>
+/* Mohammed: "حت الازرار مو شغله" + black home. The header had
+   pointer-events:none and only the live button re-enabled it, so
+   لك/أتابعهم/بحث were dead; and every other binding lives deep in
+   one huge script, so any early runtime error killed the bottom nav
+   too. This guard binds navigation FIRST and only acts until the
+   main script marks itself ready, so no button is ever a dummy. */
+window.__lamhaMainReady=false;
+document.addEventListener("click",function(e){
+  if(window.__lamhaMainReady)return;
+  var t=e.target;
+  function page(name){
+    ["discover","inbox","profile","settings"].forEach(function(p){
+      var el=document.getElementById(p+"Page");if(el)el.classList.toggle("open",p===name)});
+    var top=document.getElementById("top");if(top)top.style.display=name==="home"?"flex":"none";
+    document.querySelectorAll("#nav button[data-page]").forEach(function(b){
+      b.classList.toggle("on",b.dataset.page===name)});
+    var feed=document.getElementById("feed");
+    if(name==="home"&&feed&&!feed.innerHTML.trim())
+      feed.innerHTML='<div class="empty" style="padding-top:30vh"><b style="color:#fff;font-size:18px">جارٍ تحميل الفيديوهات…</b></div>';
+  }
+  var nav=t.closest&&t.closest("#nav button[data-page]");
+  if(nav){page(nav.dataset.page==="friends"?"home":nav.dataset.page);return}
+  if(t.closest&&t.closest("#createBtn")){page("discover");return}
+  if(t.closest&&t.closest("#topSearch")){page("discover");
+    var i=document.getElementById("searchInput");if(i)setTimeout(function(){i.focus()},150);return}
+  if(t.closest&&t.closest("#tabForYou")){page("home");
+    document.getElementById("tabForYou").classList.add("on");
+    document.getElementById("tabFollowing").classList.remove("on");return}
+  if(t.closest&&t.closest("#tabFollowing")){page("home");
+    document.getElementById("tabFollowing").classList.add("on");
+    document.getElementById("tabForYou").classList.remove("on");return}
+  if(t.closest&&t.closest("#liveBtn")){page("home");return}
+},true);
+</script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2072,6 +2136,56 @@ function serverPost(p){return{id:p.id,handle:p.handle,name:p.name,cat:"حقيق�
   authorAvatar:p.authorAvatar||"",authorCountry:p.authorCountry||"",authorLanguage:p.authorLanguage||"",comments:(p.comments||[]).map(c=>c.name+": "+c.text),
   bg:"linear-gradient(135deg,#00c2a8,#ffb52e)"}}
 
+/* Mohammed 2.129.0: «ليش لو سويت لايك للفيديو ما ينحفظ». Causes:
+   (1) a real like lived only in the server reply — no phone copy, so a
+   wiped/sleeping free server or a failed request lost it silently;
+   (2) double-tap checked the legacy local set, never updated for real
+   posts, so double-tapping an already-liked video toggled it OFF;
+   (3) rapid taps each flipped the server toggle. Fix: desired-state
+   likes ({liked:true/false}, idempotent on the server), optimistic
+   red heart + count at once, a per-account phone record
+   likedPosts_<handle> that survives close/reopen/account switch and
+   re-applies after a server wipe/restore, an in-flight lock per post,
+   and pending records that sync when the post is back on the server.
+   One tap = one like; unlike removes exactly one; no fake likes. */
+function likeHandle(){return (serverMe&&serverMe.handle)||(savedAccount()&&savedAccount().handle)||""}
+function likeRecords(){const h=likeHandle();if(!h)return{};
+  const r=store.get("likedPosts_"+h,{});return r&&typeof r==="object"&&!Array.isArray(r)?r:{}}
+function saveLikeRecord(id,liked,pending){const h=likeHandle();if(!h||!id)return;
+  const r=likeRecords();r[id]={liked:!!liked,pending:!!pending,at:Date.now()};
+  const ids=Object.keys(r);if(ids.length>2000)ids.sort((a,b)=>(r[a].at||0)-(r[b].at||0))
+    .slice(0,ids.length-2000).forEach(k=>delete r[k]);
+  store.set("likedPosts_"+h,r)}
+function applyLikeRecords(list){const recs=likeRecords();
+  (list||[]).forEach(p=>{if(!p||!p.real)return;
+    if(p._serverLiked===undefined)p._serverLiked=!!p.likedByMe;
+    const rec=recs[p.id];
+    if(rec&&typeof rec.liked==="boolean"){
+      if(rec.liked&&!p._serverLiked)p.likes=(p.likes||0)+1;
+      if(!rec.liked&&p._serverLiked)p.likes=Math.max(0,(p.likes||0)-1);
+      p.likedByMe=rec.liked;
+    }else p.likedByMe=p._serverLiked;});
+  return list}
+let likeSyncing=false;
+async function syncPendingLikes(){
+  if(likeSyncing||!token||!likeHandle())return;
+  const recs=likeRecords();
+  const pend=Object.keys(recs).filter(id=>recs[id]&&recs[id].pending);
+  if(!pend.length)return;likeSyncing=true;
+  try{for(const id of pend){
+    const p=posts.find(x=>x.id===id&&x.real);
+    if(!p)continue; /* post not back yet (wipe/restore): keep pending */
+    const rec=likeRecords()[id];if(!rec||!rec.pending)continue;
+    if(p._serverLiked===rec.liked){saveLikeRecord(id,rec.liked,false);continue}
+    try{const d=await api("/api/lamha/posts/"+id+"/like",
+        {method:"POST",body:JSON.stringify({liked:rec.liked})});
+      const sp=serverPost(d.post);sp._serverLiked=!!sp.likedByMe;
+      Object.assign(p,sp);applyLikeRecords([p]);
+      saveLikeRecord(id,rec.liked,false);updatePostUI(p);
+    }catch(e){/* still offline/old server: pending stays, heart stays */}
+  }}finally{likeSyncing=false}
+}
+
 /* Mohammed: "ليش المنشورات تختفي ليش ما تنحفض دامان". Cause: the free
    Render server has an ephemeral disk and wipes every post when it
    restarts (live /health: lamhaUsers:1, lamhaPosts:0), and cacheFeed()
@@ -2131,10 +2245,11 @@ function vaultToPost(rec){return{id:"local-"+rec.id,vaultId:rec.id,localOnly:tru
   authorCountry:(serverMe&&serverMe.country)||"",authorLanguage:(serverMe&&serverMe.language)||"",
   comments:[],bg:"linear-gradient(135deg,#00c2a8,#ffb52e)"}}
 function mergeVault(){
-  if(!serverMe||!vaultPosts.length)return 0;
+  const meHandle=(serverMe&&serverMe.handle)||((typeof savedAccount==="function"&&savedAccount())||{}).handle;
+  if(!meHandle||!vaultPosts.length)return 0;
   for(const rec of vaultPosts){const sp=posts.find(p=>vaultMatch(rec,p));
     if(sp)sp.views=Math.max(sp.views||0,rec.views||0)}
-  const mine=vaultPosts.filter(r=>r.handle===serverMe.handle);
+  const mine=vaultPosts.filter(r=>r.handle===meHandle);
   const missing=mine.filter(r=>!posts.some(p=>vaultMatch(r,p)));
   if(missing.length){
     posts=[...missing.map(vaultToPost),...posts]
@@ -2216,27 +2331,11 @@ async function vaultUpload(rec){
   const opts={visibility:rec.visibility||"public",commentsOff:!!rec.commentsOff,
     allowDuet:rec.allowDuet!==false,allowStitch:rec.allowStitch!==false,
     location:rec.location||""};
-  if(rec.kind==="video"&&serverVideoMaxBytes>0){
-    return await new Promise((resolve,reject)=>{
-      const x=new XMLHttpRequest();
-      x.open("POST",API+"/api/lamha/posts");x.timeout=15*60*1000;
-      x.setRequestHeader("Content-Type",rec.mime||blob.type||"video/mp4");
-      x.setRequestHeader("Authorization","Bearer "+token);
-      x.setRequestHeader("X-Lamha-Caption",encodeURIComponent(rec.cap));
-      x.setRequestHeader("X-Lamha-Tags",encodeURIComponent(rec.tags||""));
-      if(rec.edit)x.setRequestHeader("X-Lamha-Edit",encodeURIComponent(JSON.stringify(rec.edit)));
-      x.setRequestHeader("X-Lamha-Visibility",opts.visibility);
-      x.setRequestHeader("X-Lamha-Comments-Off",opts.commentsOff?"1":"0");
-      x.setRequestHeader("X-Lamha-Location",encodeURIComponent(opts.location));
-      x.setRequestHeader("X-Lamha-Allow-Duet",opts.allowDuet?"1":"0");
-      x.setRequestHeader("X-Lamha-Allow-Stitch",opts.allowStitch?"1":"0");
-      x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch(e){}
-        if(x.status>=200&&x.status<300&&d.ok!==false)resolve(d);
-        else{const e=new Error(d.error||"الخادم ما رد");e.status=x.status;reject(e)}};
-      x.onerror=()=>reject(new Error("انقطع رفع الفيديو"));
-      x.ontimeout=()=>reject(new Error("انقطع رفع الفيديو"));
-      x.send(blob);
-    });
+  if(rec.kind==="video"){
+    try{return await lamhaChunkedUpload(blob,
+      {mime:rec.mime||blob.type||"video/mp4",cap:rec.cap,tags:rec.tags||"",
+       edit:rec.edit||null,opts},null)}
+    catch(e){if(e.code!=="OLD_SERVER"&&e.status!==404)throw e}
   }
   const capBytes=rec.kind==="video"?8*1024*1024:3*1024*1024;
   if(size>capBytes)throw new Error("أكبر من حد الخادم الحي");
@@ -2338,7 +2437,8 @@ async function loadFeed(silent){
   if(!posts.length&&feedState!=="ready"){feedState="loading";renderFeed(currentId)}
   const epochAtStart=authEpoch,tokenAtStart=token;
   try{
-    const d=await api("/api/lamha/feed");
+    const d=await Promise.race([api("/api/lamha/feed"),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error("الخادم ما رد")),45000))]);
     if(epochAtStart!==authEpoch||tokenAtStart!==token)return loadFeed(true);
     serverVideoMaxBytes=Number(d.videoMaxBytes)||0;
     if(!d.me&&(token||savedAccount())){
@@ -2366,7 +2466,9 @@ async function loadFeed(silent){
       profile={name:d.me.name,handle:d.me.handle};store.set("profile",profile);
       setFollowing(d.me.followingList||d.me.friendsList||[]);
       applyPending();refreshSavedSnapshot();}
+    applyLikeRecords(posts);
     feedState="ready";feedRetried=false;cacheFeed();
+    syncPendingLikes();
     /* A refresh with the same posts must not rebuild the playing video. */
     const domIds=$$("#feed .post").map(el=>el.dataset.id).join(",");
     if(domIds&&domIds===visiblePosts().map(x=>x.id).join(",")){posts.forEach(updatePostUI);renderGrid();updateStats()}
@@ -2592,11 +2694,11 @@ let posts=[], uploads=[], mode="foryou", currentId=null, activeCat="الكل";
    on entry, then refresh from the server. No fake videos. */
 let feedState="loading", feedRetried=false;
 try{const cached=store.get("feedCache",[]);
-  if(Array.isArray(cached)&&cached.length){posts=cached;uploads=cached.filter(p=>p.mine);feedState="ready"}}catch(e){}
+  if(Array.isArray(cached)&&cached.length){posts=applyLikeRecords(cached);uploads=cached.filter(p=>p.mine);feedState="ready"}}catch(e){}
 function cacheFeed(){
   try{const slim=posts.filter(p=>p.url&&!p.localOnly&&!String(p.url).startsWith("data:")&&!String(p.url).startsWith("blob:")&&String(p.url).length<2000)
     .slice(0,30).map(p=>Object.assign({},p,{authorAvatar:(p.authorAvatar&&p.authorAvatar.length<60000)?p.authorAvatar:""}));
-    store.set("feedCache",slim)}catch(e){}
+    if(slim.length)store.set("feedCache",slim)}catch(e){}
 }
 let realAccounts=[], liveRooms=[], mySettings=store.get("mySettings",{});
 let currentPage="home", autoplayOn=store.get("autoplayOn",true)!==false;
@@ -2909,13 +3011,13 @@ function postHTML(p){
   const ed=p.edit||{};
   const domEdit=(p.soundAudio&&(p.originalVolume||0)<=0)?Object.assign({},ed,{mute:true}):ed;
   const media=p.url?(p.kind==="video"
-    ?`<video class="media" src="${mediaSrc(p)}" loop playsinline preload="metadata" style="filter:${editFilterCss(ed)}" data-edit='${esc(JSON.stringify(domEdit))}'></video>${ed.text?`<div class="editOverlay" style="font-size:${Number(ed.textSize)||22}px;color:${/^#[0-9a-fA-F]{6}$/.test(ed.textColor||"")?ed.textColor:"#fff"};text-align:${["right","center","left"].includes(ed.textAlign)?ed.textAlign:"center"};font-family:${{serif:"Georgia,serif",mono:"monospace",rounded:"'Segoe UI',system-ui,sans-serif",display:"Arial Black,system-ui,sans-serif"}[ed.textFont]||"system-ui,sans-serif"}">${esc(ed.text)}</div>`:""}${ed.overlayText?`<div class="editOverlay" style="bottom:auto;top:70px;font-size:18px">${esc(ed.overlayText)}</div>`:""}${(ed.stickers&&ed.stickers.length)?`<div class="editStickers">${esc(ed.stickers.join(" "))}</div>`:""}${ed.captionText?`<div class="editCaption">${esc(ed.captionText)}</div>`:""}`
-    :`<img class="media" src="${p.url}" alt="">`)
+    ?`<video class="media" src="${mediaSrc(p)}" loop playsinline preload="metadata" onerror="mediaFailed(this)" style="filter:${editFilterCss(ed)}" data-edit='${esc(JSON.stringify(domEdit))}'></video>${ed.text?`<div class="editOverlay" style="font-size:${Number(ed.textSize)||22}px;color:${/^#[0-9a-fA-F]{6}$/.test(ed.textColor||"")?ed.textColor:"#fff"};text-align:${["right","center","left"].includes(ed.textAlign)?ed.textAlign:"center"};font-family:${{serif:"Georgia,serif",mono:"monospace",rounded:"'Segoe UI',system-ui,sans-serif",display:"Arial Black,system-ui,sans-serif"}[ed.textFont]||"system-ui,sans-serif"}">${esc(ed.text)}</div>`:""}${ed.overlayText?`<div class="editOverlay" style="bottom:auto;top:70px;font-size:18px">${esc(ed.overlayText)}</div>`:""}${(ed.stickers&&ed.stickers.length)?`<div class="editStickers">${esc(ed.stickers.join(" "))}</div>`:""}${ed.captionText?`<div class="editCaption">${esc(ed.captionText)}</div>`:""}`
+    :`<img class="media" src="${p.url}" alt="" onerror="mediaFailed(this)">`)
     :`<div class="scene" style="background:${p.bg}"><div class="art">${p.emoji}</div></div>`;
   return `<article class="post${ed.effect?" effect-"+esc(ed.effect):""}" data-id="${p.id}">
     ${media}${p.soundAudio?`<audio class="postSound" src="${esc(p.soundAudio)}" loop preload="metadata" data-start="${p.soundStart||0}" data-end="${p.soundEnd||0}" data-vol="${p.soundVolume===undefined?1:p.soundVolume}"></audio>`:""}<div class="buffering"><i></i>جارٍ التحميل…</div><div class="progress"></div><div class="progressHit" data-act="seek" aria-label="تقديم الفيديو"></div><div class="pausedMark">▶</div><div class="heartBurst">♥</div>
     <div class="meta">
-      <div class="handle"><span data-act="profile" role="button" aria-label="حساب ${esc((p.mine&&serverMe&&serverMe.name)||p.name||p.handle)}">${esc((p.mine&&serverMe&&serverMe.name)||p.name||p.handle)}</span>${p.authorCountry?` <span class="badge">${flagOf(p.authorCountry)} ${esc(countryName(p.authorCountry))}</span>`:""} ${p.localOnly?'<span class="badge">منشورك · محفوظ على جوالك</span>':p.mine?'<span class="badge">منشورك</span>':'<span class="badge">حقيقي</span>'}</div>
+      <div class="handle"><span data-act="profile" role="button" aria-label="حساب ${esc((p.mine&&serverMe&&serverMe.name)||p.name||p.handle)}">${esc((p.mine&&serverMe&&serverMe.name)||p.name||p.handle)}</span>${p.authorCountry?` <span class="badge">${flagOf(p.authorCountry)} ${esc(countryName(p.authorCountry))}</span>`:""} ${p.mine?"":`<button class="followChip ${isFol?"on":""}" data-act="follow">${isFol?"تتابعه ✓":"متابعة +"}</button>${isFol?` <button class="msgChip" data-act="message">مراسلة 💬</button>`:""}`} ${p.localOnly?'<span class="badge">منشورك · محفوظ على جوالك</span>':p.mine?'<span class="badge">منشورك</span>':'<span class="badge">حقيقي</span>'}</div>
       <p class="caption">${p.story?'<span class="storyBadge">⭕ قصة</span> ':""}${esc(p.cap)}</p>${(p.commercial||p.aiGenerated||p.audience18)?`<div class="postBadges">${p.commercial==="external"?'<span>🛍 شراكة مدفوعة — محتوى مرتبط بعلامة خارجية</span>':p.commercial==="own"?'<span>🛍 محتوى تجاري — علامة صاحب الحساب</span>':""}${p.aiGenerated?'<span>🤖 محتوى من إنتاج الذكاء الاصطناعي</span>':""}${p.audience18?'<span>🔞 18+</span>':""}</div>`:""}<div class="tags">${esc(p.tags||"")}</div><div class="viewCount" aria-label="مشاهدات الفيديو"><i>▶</i><b>${fmt(p.views||0)}</b><span>مشاهدة</span></div>
       <div class="song" ${p.soundName?'data-act="song" role="button" aria-label="صفحة الصوت"':""}><i>♪</i><span>${esc(p.song||"صوت أصلي")}</span></div>
     </div>
@@ -2932,18 +3034,41 @@ function postHTML(p){
     </div></article>`;
 }
 let observer=null;
+/* Mohammed: "اش في اشاشة سودا" — home was fully black: no video, no
+   post, no empty message. Causes fixed here: a broken cached post could
+   throw inside postHTML and abort renderFeed leaving #feed empty; dead
+   media (server reset) rendered a black <video> with no explanation;
+   and the empty state wording/buttons were not the clear Arabic ask.
+   Now renderFeed can never leave #feed blank, each post is isolated,
+   dead media shows an Arabic retry overlay, and empty/error states
+   always show. No fake accounts or videos. */
+function mediaFailed(el){
+  try{
+    const art=el.closest(".post");if(!art||art.querySelector(".mediaError"))return;
+    const d=document.createElement("div");d.className="mediaError";
+    d.style.cssText="position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;background:linear-gradient(160deg,#123,#000);z-index:3";
+    d.innerHTML="<b style=\"font-size:18px\">الفيديو ما اشتغل</b><span>يمكن الخادم المجاني صفّر ملفه. منشورك محفوظ على جوالك وبيرجع أول ما يقبله الخادم.</span><button class=\"primary\" style=\"width:auto;padding:12px 26px\" onclick=\"loadFeed(false)\">🔄 إعادة المحاولة</button>";
+    art.appendChild(d);
+  }catch(e){}
+}
+function feedEmptyHTML(){
+  const brand='<div style="font-size:44px">✨</div>';
+  if(feedState==="loading")
+    return `<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">جارٍ تحميل الفيديوهات…</b><br>الفيديوهات الحقيقية تظهر هنا أول ما تصل.</div>`;
+  if(feedState==="error")
+    return `<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">ما قدرنا نحمّل الفيديوهات</b><br>الخادم المجاني نايم أو ما رد، مو غلطك.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="loadFeed(false)">🔄 إعادة المحاولة</button></div>`;
+  if(mode==="friends")return friendsEmptyHTML();
+  if(mode==="following")
+    return `<div class="empty" style="padding-top:38vh"><div class="big">👥</div><b style="color:#fff;font-size:18px">لسا ما تتابع أحد</b><br>تابع حسابًا حقيقيًا من «لك»<br>وبيظهر هنا.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="setMode('foryou')">روح لصفحة لك</button></div>`;
+  return `<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">ما فيه فيديوهات بعد</b><br>لا حسابات وهمية ولا فيديوهات وهمية هنا.<br>انشر أول فيديو حقيقي أو اكتشف حسابات حقيقية.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="document.querySelector('#createBtn').click()">انشر فيديو +</button> <button class="ghost" style="width:auto;padding:12px 26px" onclick="showPage('discover')">اكتشف</button> <button class="ghost" style="width:auto;padding:12px 26px" onclick="loadFeed(false)">🔄 حدّث</button></div>`;
+}
 function renderFeed(keepId){
-  const list=visiblePosts(),feed=$("#feed");
-  const brand='<img class="emptyBrand" src="data:image/webp;base64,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" alt="علامة لمحة">';
-  feed.innerHTML=list.length?list.map(postHTML).join("")
-    :feedState==="loading"
-    ?`<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">جارٍ تحميل الفيديوهات…</b><br>أصحّي الخادم المجاني، قد ينتظر نحو دقيقة أول مرة.<br>الفيديوهات الحقيقية تظهر هنا أول ما تصل.</div>`
-    :feedState==="error"
-    ?`<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">الخادم المجاني نايم أو ما رد</b><br>مو غلطك. انتظر نحو دقيقة واضغط تحديث،<br>وتظهر الفيديوهات الحقيقية هنا.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="loadFeed(false)">🔄 حدّث الفيديوهات</button></div>`
-    :(mode==="friends"?friendsEmptyHTML()
-    :(mode==="following"
-    ?`<div class="empty" style="padding-top:38vh"><div class="big">👥</div><b style="color:#fff;font-size:18px">لسا ما تتابع أحد</b><br>تابع حسابًا حقيقيًا من «لك»<br>وبيظهر هنا.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="setMode('foryou')">روح لصفحة لك</button></div>`
-    :`<div class="empty" style="padding-top:30vh">${brand}<b style="color:#fff;font-size:18px">لسا ما في فيديوهات حقيقية على الخادم</b><br>لا حسابات وهمية ولا فيديوهات وهمية هنا.<br>الخادم مجاني وقد تُصفَّر المنشورات عند إعادة تشغيله.<br><br><button class="primary" style="width:auto;padding:12px 26px" onclick="loadFeed(false)">🔄 حدّث الفيديوهات</button> <button class="ghost" style="width:auto;padding:12px 26px" onclick="document.querySelector('#createBtn').click()">انشر فيديو +</button></div>`));
+  const feed=$("#feed");let list=[];
+  try{list=visiblePosts()}catch(e){list=[]}
+  const parts=[];
+  for(const p of list){try{parts.push(postHTML(p))}catch(e){}}
+  feed.innerHTML=parts.length?parts.join(""):feedEmptyHTML();
+  if(!feed.innerHTML.trim())feed.innerHTML=feedEmptyHTML();
   if(observer)observer.disconnect();
   observer=new IntersectionObserver(es=>es.forEach(e=>{
     const v=e.target.querySelector("video");
@@ -2960,7 +3085,7 @@ function renderFeed(keepId){
   }),{root:feed,threshold:[.65]});
   $$("#feed .post").forEach(el=>observer.observe(el));
   if(keepId){const el=feed.querySelector(`[data-id="${keepId}"]`);if(el)el.scrollIntoView()}
-  renderGrid();updateStats();
+  renderGrid();updateStats();renderCoinChips(false);
 }
 function setMode(m){mode=m;$("#tabForYou").classList.toggle("on",m==="foryou");$("#tabFollowing").classList.toggle("on",m==="following");$$("#nav button[data-page]").forEach(b=>b.classList.toggle("on",b.dataset.page==="home"));showPage("home");renderFeed()}
 $("#tabForYou").onclick=()=>setMode("foryou");
@@ -2978,19 +3103,129 @@ function updatePostUI(p){
   if(save){save.classList.toggle("saved",isSaved);save.childNodes[1].textContent=isSaved?"محفوظ":"حفظ"}
   const com=el.querySelector('[data-act="comment"]');
   if(com)com.childNodes[1].textContent=fmt(allComments(p).length);
+  const fc=el.querySelector(".followChip");
+  if(fc){const on=p.real?!!p.followingAuthor:following.has(p.handle);
+    fc.classList.toggle("on",on);fc.textContent=on?"تتابعه ✓":"متابعة +";
+    let mc=el.querySelector(".msgChip");
+    if(on&&!mc){mc=document.createElement("button");mc.className="msgChip";
+      mc.dataset.act="message";mc.textContent="مراسلة 💬";fc.after(mc)}
+    if(!on&&mc)mc.remove()}
   const fol=el.querySelector(".followPlus");
   if(fol){const on=p.real?!!p.followingAuthor:following.has(p.handle);
     fol.classList.toggle("on",on);fol.textContent=on?"✓":"+"}
 }
-async function toggleLike(p,el){
-  if(p.real){
-    if(!token){$("#authWrap").classList.add("open");return toast("سجّل دخولك أولًا عشان إعجابك يوصل")}
-    try{const d=await api("/api/lamha/posts/"+p.id+"/like",{method:"POST",body:"{}"});
-      Object.assign(p,serverPost(d.post));updatePostUI(p)}catch(e){toast(e.message)}
-    return;
+const likeInFlight={};
+async function setLike(p,desired){
+  if(!p.real){desired?liked.add(p.id):liked.delete(p.id);
+    store.set("liked",[...liked]);updatePostUI(p);return}
+  if(!token){$("#authWrap").classList.add("open");return toast("سجّل دخولك أولًا عشان إعجابك يوصل")}
+  if(!!p.likedByMe===desired&&!likeInFlight[p.id]){updatePostUI(p);return}
+  /* optimistic: heart red and count move at once, saved on the phone
+     for this account before any network answer */
+  if(!!p.likedByMe!==desired)p.likes=Math.max(0,(p.likes||0)+(desired?1:-1));
+  p.likedByMe=desired;saveLikeRecord(p.id,desired,true);updatePostUI(p);cacheFeed();
+  if(likeInFlight[p.id]){likeInFlight[p.id]=desired;return}
+  likeInFlight[p.id]=desired;
+  try{
+    let want=desired;
+    for(;;){
+      const d=await api("/api/lamha/posts/"+p.id+"/like",
+        {method:"POST",body:JSON.stringify({liked:want})});
+      const sp=serverPost(d.post);sp._serverLiked=!!sp.likedByMe;
+      Object.assign(p,sp);
+      const queued=likeInFlight[p.id];
+      if(queued===want||queued===undefined){applyLikeRecords([p]);
+        saveLikeRecord(p.id,want,false);updatePostUI(p);cacheFeed();break}
+      want=queued; /* user flipped again mid-flight: send latest once */
+      if(!!p.likedByMe!==want)p.likes=Math.max(0,(p.likes||0)+(want?1:-1));
+      p.likedByMe=want;saveLikeRecord(p.id,want,true);updatePostUI(p);
+    }
+  }catch(e){
+    /* offline / sleeping or wiped free server / old server: the like
+       stays saved on the phone (red heart, count) and syncs later —
+       never silently lost, never flipped back */
+    saveLikeRecord(p.id,!!p.likedByMe,true);updatePostUI(p);cacheFeed();
+    toast(p.likedByMe?"انحفظ إعجابك على جوالك ❤️ وبيتزامن مع الخادم أول ما يرد"
+      :"انشال إعجابك وانحفظ على جوالك، وبيتزامن مع الخادم أول ما يرد");
+  }finally{delete likeInFlight[p.id]}
+}
+function toggleLike(p,el){return setLike(p,!p.likedByMe)}
+
+/* Mohammed 2026-12-30: «اجعل الحصول على العملات بكبس الشخص» +
+   «يكبس على الفيديو ويحصل عملات» + «يكبس على الشخص في البث ويحصل
+   عملات» + «البث المباشر يكون نفس الفيديو» + «تظهر متابعة الشخص
+   وأقدر أتابعه» + «الأيقونات نفس اللي في الفيديو». Same shape/order
+   as his video in Lamha identity, original icons, no copied assets
+   or names: tap video / tap person in live -> hearts + 🪙 +1 flies,
+   coin counter rises at once, coin lands in wallet ledger. Server
+   enforces 2s cooldown, 10 per video/live/day, 100/day, never own.
+   Records saved on phone restore after a free-server wipe; pending
+   records (old server/offline) stay counted and sync later, never
+   fake: value in money activates with real paid-coin revenue. */
+const TAP_DAILY=100,TAP_TARGET_DAILY=10,TAP_COOLDOWN=2000;
+let tapToastAt=0,tapSyncing=false;
+function tapDay(at){return new Date((at||Date.now())+3*3600000).toISOString().slice(0,10)}
+function tapHandle(){return (serverMe&&serverMe.handle)||""}
+function tapRecords(){const h=tapHandle();if(!h)return[];
+  const r=store.get("tapCoins_"+h,[]);return Array.isArray(r)?r:[]}
+function saveTapRecords(r){const h=tapHandle();if(h)store.set("tapCoins_"+h,r.slice(-2000))}
+function tapToday(){const d=tapDay();return tapRecords().filter(r=>r.day===d).length}
+function tapPending(){return tapRecords().filter(r=>!r.synced).length}
+function tapBalance(){const h=tapHandle();if(!h)return 0;
+  return Math.max(0,Number(store.get("coinBalance_"+h,0))||0)+tapPending()}
+function renderCoinChips(pulse){
+  const bal=tapBalance(),today=tapToday(),pend=tapPending();
+  const html="🪙 "+fmt(bal)+" <small>اليوم "+today+"/"+TAP_DAILY+(pend?" · "+pend+" بتنحفظ":"")+"</small>";
+  ["#topCoins","#liveCoins"].forEach(sel=>{const el=$(sel);if(!el)return;
+    el.innerHTML=html;if(pulse){el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse")}});
+  const tc=$("#liveTapChip");
+  if(tc)tc.textContent="🪙 اكبس الشخص واحصل عملات · اليوم "+today+"/"+TAP_DAILY;
+}
+function tapToast(msg){if(Date.now()-tapToastAt<3500)return;tapToastAt=Date.now();toast(msg)}
+function spawnCoinFloat(box,x,y){
+  if(!box)return;const d=document.createElement("span");d.className="tapCoinFloat";
+  d.textContent="+1 🪙";d.style.left=(x||box.clientWidth/2)+"px";d.style.top=(y||box.clientHeight/2)+"px";
+  box.appendChild(d);setTimeout(()=>d.remove(),1250);
+}
+async function syncTapCoins(){
+  if(tapSyncing||!token||!tapHandle())return;const recs=tapRecords();
+  if(!recs.length)return;tapSyncing=true;
+  try{const d=await api("/api/lamha/wallet/tap-restore",{method:"POST",
+      body:JSON.stringify({records:recs.map(r=>({id:r.clientId,clientId:r.clientId,
+        source:r.source,targetId:r.targetId,at:r.at}))})});
+    const h=tapHandle();
+    if(typeof d.myCoins==="number")store.set("coinBalance_"+h,d.myCoins);
+    saveTapRecords(tapRecords().map(r=>Object.assign({},r,{synced:true})));
+    renderCoinChips(false);
+  }catch(e){/* old server/offline: pending stay on phone, counted, sync later */}
+  finally{tapSyncing=false}
+}
+async function earnTapCoin(source,targetId,box,x,y){
+  if(!token||!serverMe){tapToast("سجّل دخولك بحسابك الحقيقي عشان عملات الكبس تدخل محفظتك 🪙");return false}
+  const recs=tapRecords(),now=Date.now(),day=tapDay(now);
+  const last=recs.length?Math.max(...recs.map(r=>r.at||0)):0;
+  if(last&&now-last<TAP_COOLDOWN){tapToast("انتظر ثانيتين بين كل كبسة وكبسة عشان تنحسب عملة جديدة 🪙");return false}
+  if(recs.filter(r=>r.day===day).length>=TAP_DAILY){
+    tapToast("وصلت حد عملات الكبس اليومي (100 عملة). عملاتك محفوظة في محفظتك، وارجع بكرة 🪙");return false}
+  if(recs.filter(r=>r.day===day&&r.source===source&&r.targetId===targetId).length>=TAP_TARGET_DAILY){
+    tapToast(source==="live"?"أخذت 10 عملات من كبس هذا البث اليوم. جرّب بثًا ثانيًا أو فيديو ثانيًا 🪙"
+      :"أخذت 10 عملات من كبس هذا الفيديو اليوم. جرّب فيديو ثانيًا 🪙");return false}
+  const rec={clientId:"tapc"+now.toString(36)+Math.random().toString(36).slice(2,8),
+    source,targetId,at:now,day,synced:false};
+  recs.push(rec);saveTapRecords(recs);renderCoinChips(true);spawnCoinFloat(box,x,y);
+  if(tapToday()===1)toast("حصلت عملة لمحة 🪙 اكبس الفيديو أو الشخص في البث، كل كبسة عملة، حدك اليوم 100");
+  try{const d=await api("/api/lamha/wallet/tap-earn",{method:"POST",
+      body:JSON.stringify({source,targetId,clientId:rec.clientId})});
+    if(typeof d.myCoins==="number")store.set("coinBalance_"+tapHandle(),d.myCoins);
+    saveTapRecords(tapRecords().map(r=>r.clientId===rec.clientId?Object.assign({},r,{synced:true}):r));
+    renderCoinChips(false);
+  }catch(e){
+    if(e.code&&e.code.indexOf("TAP_")===0){
+      saveTapRecords(tapRecords().filter(r=>r.clientId!==rec.clientId));
+      renderCoinChips(false);tapToast(e.message);
+    }/* else old server/offline: coin stays pending on phone and syncs later */
   }
-  if(liked.has(p.id))liked.delete(p.id);else liked.add(p.id);
-  store.set("liked",[...liked]);updatePostUI(p);
+  return true;
 }
 $("#feed").addEventListener("click",e=>{
   const postEl=e.target.closest(".post");if(!postEl)return;
@@ -3000,16 +3235,20 @@ $("#feed").addEventListener("click",e=>{
     if(v&&v.duration&&isFinite(v.duration)){const r=btn.getBoundingClientRect();
       v.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*v.duration;
       if(postEl.classList.contains("paused")){postEl.classList.remove("paused")}playVideo(v)}return}
-  if(!btn){ // tap media: pause/play (double tap handled below)
+  if(!btn){ // tap video: earn a Lamha coin like his video (hearts + counter), video keeps playing
+    const rect=postEl.getBoundingClientRect();
+    const tx=e.clientX-rect.left,ty=e.clientY-rect.top;
     if(postEl._tap&&Date.now()-postEl._tap<300){postEl._tap=0;
-      const h=postEl.querySelector(".heartBurst");h.style.left=e.offsetX+"px";h.style.top=e.offsetY+"px";
+      const h=postEl.querySelector(".heartBurst");h.style.left=tx+"px";h.style.top=ty+"px";
       h.classList.remove("go");void h.offsetWidth;h.classList.add("go");
-      if(!liked.has(p.id))toggleLike(p,postEl);return}
+      if(p.real?!p.likedByMe:!liked.has(p.id))setLike(p,true);return}
     postEl._tap=Date.now();
-    setTimeout(()=>{if(postEl._tap){postEl._tap=0;
-      const v=postEl.querySelector("video");
-      if(v&&v.paused&&!postEl.classList.contains("paused"))playVideo(v); // autoplay off: tap plays
-      else{postEl.classList.toggle("paused");if(v){postEl.classList.contains("paused")?v.pause():playVideo(v)}}}},310);
+    const v=postEl.querySelector("video");
+    if(v&&v.paused&&!postEl.classList.contains("paused"))playVideo(v);
+    if(p.real&&!p.mine)earnTapCoin("video",p.id,postEl,tx,ty);
+    else if(p.mine)tapToast("عملات الكبس من فيديوهات الناس، مو من فيديوك أنت 🪙");
+    else spawnCoinFloat(postEl,tx,ty);
+    setTimeout(()=>{postEl._tap=0},310);
     return;
   }
   const act=btn.dataset.act;
@@ -3022,7 +3261,7 @@ $("#feed").addEventListener("click",e=>{
     if(p.real){
       if(!token){$("#authWrap").classList.add("open");return toast("سجّل دخولك أولًا عشان تتابع حسابات حقيقية")}
       toggleFollowOnce(p.handle)
-        .then(()=>{posts.forEach(x=>{if(x.real){x.followingAuthor=following.has(x.handle);x.friendAuthor=following.has(x.handle)}});posts.forEach(updatePostUI)})
+        .then(()=>{posts.forEach(x=>{if(x.real){x.followingAuthor=following.has(x.handle);x.friendAuthor=following.has(x.handle)}});posts.forEach(updatePostUI);syncLiveFollowUI()})
         .catch(e=>toast(e.message));
       return;
     }
@@ -4088,6 +4327,79 @@ async function shrinkImage(file){
     return c.toDataURL("image/jpeg",.82);
   }catch(e){return fileToDataURL(file)}
 }
+
+/* ===== 2.128.0 chunked resumable video upload =====
+   Mohammed: «ليش النشر يقطع ما ينشر». It was ONE huge request: any
+   cut killed it and retry restarted from zero; on the old live server
+   it was one JSON/base64 post capped at 8MiB. Now: 512KiB parts, each
+   part retried alone with backoff, server status says which parts it
+   already has so resume never re-sends them, real percent progress,
+   draft+file saved on the phone BEFORE uploading, and the post is
+   visible to people only after complete — before that the owner alone
+   sees «جارٍ الرفع». Old live server (no chunk routes, 404): videos
+   up to its 8MiB cap go through its legacy route with progress and
+   repeated retries; bigger ones stay as a saved draft with a clear
+   Arabic reason until the server updates. Limit stays 100MiB. */
+function lamhaUploadProgress(pct,label){
+  const w=$("#uploadProgressWrap");if(!w)return;
+  w.hidden=false;
+  const bar=$("#uploadProgressBar"),txt=$("#uploadProgressText");
+  if(bar)bar.style.width=Math.max(0,Math.min(100,pct))+"%";
+  if(txt)txt.textContent=label||("جارٍ الرفع "+Math.round(pct)+"٪ — يظهر عندك وحدك حتى يكتمل");
+}
+function lamhaUploadProgressHide(){const w=$("#uploadProgressWrap");if(w)w.hidden=true}
+async function lamhaChunkedUpload(file,meta,onProgress){
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const saved=store.get("pendingUpload",null);
+  const uploadId=(saved&&saved.size===file.size&&saved.name===(file.name||"")&&saved.cap===meta.cap&&saved.id)
+    ?saved.id:("u"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10));
+  store.set("pendingUpload",{id:uploadId,size:file.size,name:file.name||"",cap:meta.cap,at:Date.now()});
+  let init;
+  try{init=await api("/api/lamha/posts/upload/init",{method:"POST",body:JSON.stringify(
+    {uploadId,totalBytes:file.size,mime:meta.mime,cap:meta.cap,tags:meta.tags||"",
+     edit:meta.edit||null,...meta.opts})})}
+  catch(e){if(e.status===404){e.code="OLD_SERVER"}throw e}
+  const chunkBytes=init.chunkBytes||512*1024,totalParts=init.totalParts;
+  const have=new Set(init.received||[]);
+  let doneBytes=0;have.forEach(i=>{doneBytes+=Math.min(chunkBytes,file.size-i*chunkBytes)});
+  const report=()=>{const pct=file.size?doneBytes/file.size*100:100;
+    if(onProgress)onProgress(pct,doneBytes,file.size);return pct};
+  report();
+  for(let i=0;i<totalParts;i++){
+    if(have.has(i))continue;
+    const part=file.slice(i*chunkBytes,Math.min(file.size,(i+1)*chunkBytes));
+    let lastErr=null,sent=false;
+    for(let a=0;a<6&&!sent;a++){
+      try{
+        const r=await fetch(API+"/api/lamha/posts/upload/chunk?uploadId="+encodeURIComponent(uploadId)+"&index="+i,
+          {method:"POST",headers:{"Content-Type":"application/octet-stream","Authorization":"Bearer "+token},body:part});
+        const d=await r.json().catch(()=>({}));
+        if(r.ok&&d.ok!==false){sent=true;break}
+        const e=new Error(d.error||"الخادم ما رد على جزء الرفع");e.status=r.status;throw e;
+      }catch(e){lastErr=e;
+        if(e.status&&e.status<500&&e.status!==408&&e.status!==429)throw e;
+        if(onProgress)onProgress(report(),doneBytes,file.size,"انقطع جزء صغير، أعيده وحده… "+Math.round(report())+"٪");
+        try{await fetch(API+"/health",{cache:"no-store"})}catch(_){}
+        await sleep(Math.min(15000,1500*Math.pow(2,a)));}
+    }
+    if(!sent){const e=new Error("انقطع النت أثناء الرفع عند "+Math.round(report())+"٪ — أجزاؤك المرفوعة محفوظة عند الخادم ومسودتك على جوالك، اضغط نشر وبيكمل من وين وقف بلا ما يعيد من الصفر");
+      e.code="UPLOAD_CUT";e.cause=lastErr;throw e}
+    doneBytes+=part.size;report();
+  }
+  let lastErr=null;
+  for(let a=0;a<5;a++){
+    try{const d=await api("/api/lamha/posts/upload/complete?uploadId="+encodeURIComponent(uploadId),
+      {method:"POST",body:JSON.stringify({})});
+      store.set("pendingUpload",null);return d}
+    catch(e){lastErr=e;
+      if(e.status===409){/* server missing parts (restart): re-init resumes */
+        return lamhaChunkedUpload(file,meta,onProgress)}
+      if(e.status&&e.status<500)throw e;
+      await sleep(Math.min(15000,2000*Math.pow(2,a)));}
+  }
+  const e=new Error("الفيديو وصل كاملًا لكن الخادم ما أكّد النشر — مسودتك محفوظة، اضغط نشر وبيتحقق ويكمل بلا إعادة رفع");
+  e.code="UPLOAD_CUT";e.cause=lastErr;throw e;
+}
 $("#publishBtn").onclick=async()=>{
   if(!pickedFile)return;
   if(!token){openAuth();
@@ -4155,27 +4467,68 @@ $("#publishBtn").onclick=async()=>{
     x.send(pickedFile);
   })}
   async function uploadLegacyVideo(){
-    btn.textContent="جارٍ رفع الفيديو…";
+    /* Old live server route (single JSON/base64, 8MiB cap) with real
+       progress; caller retries it several times with wake-up waits. */
     let media=await fileToDataURL(pickedFile);
     media=media.replace(/^data:[^;]*/,"data:"+mime);
-    return api("/api/lamha/posts",{method:"POST",body:JSON.stringify({cap,tags,kind:"video",media,edit:pendingEdit,...pubOpts()})});
+    const payload=JSON.stringify({cap,tags,kind:"video",media,edit:pendingEdit,...pubOpts()});
+    return new Promise((resolve,reject)=>{
+      const x=new XMLHttpRequest();
+      x.open("POST",API+"/api/lamha/posts");x.timeout=10*60*1000;
+      x.setRequestHeader("Content-Type","application/json");
+      x.setRequestHeader("Authorization","Bearer "+token);
+      x.upload.onprogress=e=>{if(e.lengthComputable){
+        const pct=Math.round(e.loaded/e.total*100);
+        btn.textContent="جارٍ رفع الفيديو "+pct+"٪";
+        lamhaUploadProgress(pct,"جارٍ الرفع "+pct+"٪ — يظهر عندك وحدك حتى يكتمل")}};
+      x.onload=()=>{let data={};try{data=JSON.parse(x.responseText)}catch(e){}
+        if(x.status>=200&&x.status<300&&data.ok!==false)resolve(data);
+        else{const e=new Error(data.error||"الخادم ما رد، جرّب بعد شوي");e.status=x.status;
+          if(x.status===401&&expireSession()){e.sessionExpired=true;e.message=SESSION_DEAD_MSG}
+          reject(e)}};
+      x.onerror=()=>reject(new Error("انقطع النت أثناء الرفع"));
+      x.ontimeout=()=>reject(new Error("انقطع النت أثناء الرفع"));
+      x.send(payload);
+    });
   }
+  /* Draft+file on the phone FIRST: closing the app or a cut upload
+     never loses the video; it stays in «مسوداتي» until published. */
+  try{if(typeof draftPut==="function"){
+    const did=(typeof currentDraftId!=="undefined"&&currentDraftId)||
+      ("d"+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+    if(typeof currentDraftId!=="undefined")currentDraftId=did;
+    await draftPut({id:did,handle:serverMe?serverMe.handle:"",at:Date.now(),cap,
+      visibility:optsForVault.visibility,location:optsForVault.location||"",
+      commentsOff:!!optsForVault.commentsOff,allowDuet:optsForVault.allowDuet!==false,
+      allowStitch:optsForVault.allowStitch!==false,
+      meta:Object.assign({},optsForVault),pendingEdit:editForVault||null,
+      fileName:pickedFile.name||"",fileType:mime,kind,blob:pickedFile,
+      pendingUpload:true});
+  }}catch(e){}
   try{
     let d;
     if(kind==="video"){
-      const max=await serverVideoMax();
-      if(max>0){
-        try{d=await uploadRaw()}
-        catch(e){if(e.status&&e.status<500)throw e;
-          btn.textContent="انقطع الرفع، أعيد المحاولة…";await sleep(3000);await wakeServer();d=await uploadRaw()}
-      }else if(pickedFile.size<=8*1024*1024){
-        // Live server is still the old build (8MiB JSON/base64): publish
-        // through the route it actually understands instead of raw.
-        try{d=await uploadLegacyVideo()}
-        catch(e){if(e.status&&e.status<500)throw e;
-          btn.textContent="انقطع الرفع، أعيد المحاولة…";await sleep(3000);await wakeServer();d=await uploadLegacyVideo()}
-      }else{
-        throw new Error("الخادم الحي لسا بحد 8 ميجا للفيديو، اختر مقطعًا أقصر من 8 ميجا أو انتظر تحديث الخادم لحد 100 ميجا");
+      lamhaUploadProgress(0,"جارٍ الرفع 0٪ — يظهر عندك وحدك حتى يكتمل");
+      try{
+        d=await lamhaChunkedUpload(pickedFile,
+          {mime,cap,tags,edit:pendingEdit,opts:pubOpts()},
+          (pct,db,tb,label)=>{btn.textContent="جارٍ رفع الفيديو "+Math.round(pct)+"٪";
+            lamhaUploadProgress(pct,label)});
+      }catch(e){
+        if(e.code!=="OLD_SERVER"&&e.status!==404)throw e;
+        /* Old live server: no chunk routes. Its own route caps video
+           at 8MiB; use it with progress + repeated retries. */
+        if(pickedFile.size>8*1024*1024)
+          throw new Error("فيديوك أكبر من 8 ميجا والخادم الحي لسا قديم بحد 8 ميجا، فما يقدر يستقبله كاملًا بعد — مسودتك محفوظة بملفها على جوالك وما ضاعت، وبتنشر أول ما يتحدث الخادم لحد 100 ميجا، أو اختر مقطعًا أقصر من 8 ميجا وينشر الآن");
+        let lastErr=null;
+        for(let a=0;a<5&&!d;a++){
+          try{d=await uploadLegacyVideo()}
+          catch(err){lastErr=err;
+            if(err.status&&err.status<500)throw err;
+            btn.textContent="انقطع الرفع، أعيد المحاولة وحدي…";
+            lamhaUploadProgress(0,"انقطع الرفع، أعيد المحاولة وحدي ومسودتك محفوظة");
+            await sleep(Math.min(20000,3000*Math.pow(2,a)));await wakeServer();}}
+        if(!d)throw new Error("انقطع النت أثناء الرفع ولسا ما اكتمل — مسودتك محفوظة بملفها على جوالك في «مسوداتي»، اضغط نشر وبيعيد المحاولة");
       }
     }else{
       const media=await shrinkImage(pickedFile);mediaDataForVault=media;
@@ -4201,6 +4554,9 @@ $("#publishBtn").onclick=async()=>{
       {cap,tags,kind,mime,edit:editForVault,mediaData:mediaDataForVault,...optsForVault});
     uploads.unshift(post);posts=[post,...posts.filter(p=>p.id!==post.id)];
     pickedFile=null;pendingEdit=null;$("#fileInput").value="";$("#uploadCaption").value="";$("#pickedName").textContent="";
+    lamhaUploadProgressHide();store.set("pendingUpload",null);
+    try{if(typeof currentDraftId!=="undefined"&&currentDraftId&&typeof draftDel==="function"){
+      await draftDel(currentDraftId);currentDraftId=null}}catch(e){}
     if(typeof lamhaAfterPublish==="function")lamhaAfterPublish();
     $("#uploadWrap").classList.remove("open");setMode("foryou");
     toast(vaultOk?"اننشر منشورك 🎉 يراه الناس الآن، وانحفظ على جوالك دائمًا حتى لو صفّر الخادم المجاني"
@@ -4208,9 +4564,11 @@ $("#publishBtn").onclick=async()=>{
     loadFeed(true);
   }catch(e){
     if(e.sessionExpired||e.status===401){openAuth();toast(SESSION_DEAD_MSG)}
-    else toast(e.message);
+    else toast(e.message+" — مسودتك محفوظة بملفها على جوالك في «مسوداتي» وما ضاعت");
+    if(pickedFile)btn.textContent="أعد المحاولة — بيكمل من وين وقف";
   }
-  btn.disabled=false;btn.textContent="نشر";btn.style.opacity=pickedFile?1:.45;
+  btn.disabled=false;if(btn.textContent.indexOf("أعد المحاولة")!==0)btn.textContent="نشر";
+  btn.style.opacity=pickedFile?1:.45;
 };
 /* ===== 2.94.0 create account / welcome back like Mohammed's video =====
    Same order as the video, Lamha identity: phone + country code,
@@ -4695,7 +5053,7 @@ function bindSub(){
    instant route. No AI was added back (Mohammed removed it) and no
    fake auto-reply is shown. If the live server is still old/asleep,
    the report is kept on the phone and re-sent automatically. */
-const LAMHA_APP_VERSION="2.122.0";
+const LAMHA_APP_VERSION="2.129.0";
 let lamhaLastError="";window.addEventListener("error",e=>{lamhaLastError=String((e&&e.message)||"خطأ في التطبيق").slice(0,160)});window.addEventListener("unhandledrejection",e=>{lamhaLastError=String((e&&e.reason&&e.reason.message)||e.reason||"خطأ في التطبيق").slice(0,160)});
 function lamhaDiagnostics(page){return{appVersion:LAMHA_APP_VERSION,page:page||"lamha",platform:(navigator.userAgent||"").slice(0,60),country:(serverMe&&serverMe.country)||"",language:(serverMe&&serverMe.language)||"",online:navigator.onLine?"online":"offline",lastError:lamhaLastError||"لا يوجد خطأ مسجل",screen:(window.innerWidth||0)+"x"+(window.innerHeight||0)}}
 const SUPPORT_CATEGORIES=["مشكلة في الحساب","مشكلة في النشر","مشكلة في الفيديو أو الصوت","مشكلة في البث","مشكلة في الرسائل","اقتراح تحسين","مشكلة ثانية"];
@@ -5023,6 +5381,8 @@ function coinWalletHTML(w){
   const gifts=(w.giftHistory||[]).map(g=>`<div class="setRow"><span>${esc(g.icon||"🎁")} ${esc(g.name||"هدية")}<small>${g.from===(serverMe&&serverMe.handle)?"أرسلتها إلى @"+esc(g.to):"من "+esc(g.fromName||g.from)} · ${new Date(g.at).toLocaleString("ar")}</small></span><b>${fmt((g.points||0)*(g.count||1))}</b></div>`).join("");
   return `${!w.googlePlayActivated?'<div class="setRow"><span>⏳ <b>شراء العملات عبر Google Play لسا ما تفعّل</b><small>ما ينخصم منك شيء. يتفعّل أول ما يفتح محمد حساب مطوّر Google Play وينشر لمحة فيه ويربط منتجات العملات. سحب أرباح الصناع للبنك لسا يحتاج كيانًا أو مزود تحويل، بلا تحويل وهمي</small></span></div>':""}
     <div class="setRow"><span>🪙 رصيد عملاتي<small>عملات مشتراة بفلوس، تنصرف على هدايا البث</small></span><b>${fmt(w.coins)} عملة</b></div>
+    <div class="setRow"><span>👆 عملات الكبس<small>${esc((w.tap&&w.tap.note)||"اكبس الفيديو في الرئيسية أو الشخص في البث وكل كبسة عملة لمحة واحدة. الحد اليومي 100 عملة، وكل فيديو أو بث 10 عملات في اليوم، وبين كل كبسة وكبسة ثانيتين.")}</small></span><b>اليوم ${fmt((w.tap&&w.tap.today)||tapToday())}/100</b></div>
+    ${(w.tapHistory&&w.tapHistory.length?w.tapHistory.slice(0,10).map(t=>`<div class="setRow"><span>🪙 ${t.source==="live"?"عملة كبس الشخص في البث":"عملة كبس الفيديو"}<small>${new Date(t.at).toLocaleString("ar")}</small></span><b>+1 عملة</b></div>`).join(""):"")}
     <div class="setRow"><span>⭐ نقاطي المجانية<small>مكتسبة من البث والمشاهدة، تنصرف على الهدايا بعد العملات</small></span><b>${fmt(w.points)} نقطة</b></div>
     <div class="setRow"><span>📤 سحب الأرباح للبنك<small>الحد الأدنى للسحب 20 ريالًا · حد السحب اليومي 500 ريال · بعد تحقق الهوية واعتماد الإدارة وتفعيل مزود التحويل</small></span></div>
     <h3 style="text-align:right">🛒 باقات العملات</h3>${packs}
@@ -5130,7 +5490,11 @@ async function openIdentityVerificationPage(){
     }catch(e){toast(e.status===404?"خادم لمحة الحي لسا قديم، ورفع الهوية يشتغل أول ما يتحدث الخادم":e.message);btn.disabled=false}};
 }
 async function fetchWalletOverview(){
-  const d=await api("/api/lamha/wallet/overview");walletOverview=d.overview;return walletOverview}
+  syncTapCoins();
+  const d=await api("/api/lamha/wallet/overview");walletOverview=d.overview;
+  if(walletOverview&&walletOverview.wallet&&typeof walletOverview.wallet.coins==="number"&&tapHandle())
+    store.set("coinBalance_"+tapHandle(),walletOverview.wallet.coins);
+  renderCoinChips(false);return walletOverview}
 function txHTML(list){
   return list&&list.length?list.map(t=>`<div class="setRow"><span>${t.direction==="in"?"⬇":"⬆"} ${esc(t.title)}
     <small>${new Date(t.at).toLocaleString("ar")}${t.statusLabel?" · "+esc(t.statusLabel):""}</small></span>
@@ -5157,7 +5521,7 @@ function localWalletOverview(){
   const email=(serverMe&&serverMe.email)||"";
   const masked=email.includes("@")?email[0]+"•••"+email.slice(email.indexOf("@")):"";
   return {offlineServer:true,identityVerified:false,transactions:[],
-    wallet:{coins:0,points:0,packages:WALLET_PACKAGES_LOCAL,orders:[],giftHistory:[],
+    wallet:{coins:0,points:0,packages:WALLET_PACKAGES_LOCAL,orders:[],giftHistory:[],tap:{today:tapToday(),dailyLimit:100,note:"اكبس الفيديو في الرئيسية أو الشخص في البث وكل كبسة عملة لمحة واحدة. الحد اليومي 100 عملة، وكل فيديو أو بث 10 عملات في اليوم، وبين كل كبسة وكبسة ثانيتين."},tapHistory:tapRecords().slice(-10).reverse(),
       cardActivated:false,carrierActivated:false,googlePlayActivated:false},
     earnings:{currency:"SAR",pointMinor:0,holdDays:7,totalPoints:0,pendingPoints:0,
       availablePoints:0,reservedPoints:0,withdrawnPoints:0,exchangedPoints:0,exchangedToday:0,
@@ -7030,12 +7394,59 @@ $("#liveFxBtn").onclick=()=>{const r=$("#liveFxRow");r.hidden=!r.hidden;if(!r.hi
 $("#liveBeautyBtn").onclick=()=>{liveFxIdx=liveFxIdx===1?0:1;
   $("#livePreview").style.filter=LIVE_FX[liveFxIdx][1];
   toast(liveFxIdx?"التجميل شغال ✨":"التجميل مقفل")};
+function liveShareLink(){
+  const host=(liveState&&liveState.hostHandle)||(serverMe&&serverMe.handle)||"";
+  return "https://sanaa-rp-online.onrender.com/lamha"+(host?"?u="+encodeURIComponent(host):"");
+}
 function shareLiveLink(){
-  const link="https://sanaa-rp-online.onrender.com/lamha";
-  const text=(liveState?"شوف بثي المباشر في لمحة 🔴 ":"تابعني في لمحة 🔴 ")+link;
+  const link=liveShareLink();
+  const text=(liveState&&liveState.host?"شوف بثي المباشر في لمحة 🔴 ":"شوف هذا البث المباشر في لمحة 🔴 ")+link;
   if(navigator.share)navigator.share({title:"لمحة",text,url:link}).catch(()=>{});
   else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>toast("اننسخ رابط البث ↗"));
   else toast(link);
+}
+/* Mohammed: «لو أبغى أشير لشخص البث شوف في الفيديو» + «نفس الشي» —
+   share sheet like his video in Lamha identity: search, real friends
+   and followed accounts first, tap a person and the live link goes
+   to his messages (saved outbox), copy link, system share. No fake
+   people, no copied assets or names from the video. */
+function openLiveShareSheet(){
+  if(!liveState)return shareLiveLink();
+  const link=liveShareLink();
+  const hostName=liveState.host?((serverMe&&serverMe.name)||"أنت"):(liveState.hostName||"صاحب البث");
+  const renderList=q=>{
+    const query=(q||"").trim().toLowerCase();
+    const accts=(realAccounts||[]).filter(a=>!a.mine&&
+      (!query||(a.name+" @"+a.handle).toLowerCase().includes(query)))
+      .sort((a,b)=>(following.has(b.handle)?1:0)-(following.has(a.handle)?1:0));
+    const box=$("#liveShareList");if(!box)return;
+    box.innerHTML=accts.length?accts.map(a=>`
+      <div class="pRow"><span class="avatar" style="background:linear-gradient(135deg,#00c2a8,#ffb52e)">${a.avatar?`<img src="${a.avatar}" alt="">`:esc((a.name||a.handle)[0])}</span>
+      <b>${esc(a.name)}<br><small>@${esc(a.handle)}${following.has(a.handle)?" · صديقك 🤝":""}</small></b>
+      <button class="pBtn" data-liveshare="${esc(a.handle)}">إرسال</button></div>`).join("")
+      :`<p>ما لقيت حسابًا حقيقيًا بهذا الاسم. جرّب اسمًا ثانيًا أو انسخ الرابط.</p>`;
+    box.querySelectorAll("[data-liveshare]").forEach(b=>b.onclick=()=>{
+      if(!token||!serverMe){toast("سجّل دخولك أولًا عشان ترسل البث لشخص");return}
+      queueChatMessage({to:b.dataset.liveshare,
+        text:"🔴 شوف بث "+hostName+" المباشر في لمحة: "+link});
+      closeLivePanel();
+      toast("جارٍ إرسال رابط البث إلى @"+b.dataset.liveshare+" في رسائله 💬 وبيبقى محفوظًا في المحادثة");
+    });
+  };
+  livePanel(`<h4>↗ مشاركة البث لشخص</h4>
+    <p style="line-height:1.8">اختر صديقًا أو شخصًا تتابعه وبيوصله رابط بث ${esc(hostName)} في رسائله.</p>
+    <input id="liveShareSearch" placeholder="🔎 ابحث عن شخص…" style="width:100%;padding:12px 16px;border-radius:99px;border:1px solid #fff3;background:#0009;color:#fff;font-size:15px">
+    <div id="liveShareList"></div>
+    <div class="pRow"><button class="pBtn alt" id="liveShareCopy">🔗 نسخ رابط البث</button>
+    <button class="pBtn alt" id="liveShareSystem">↗ مشاركة خارج لمحة</button>
+    <button class="pBtn alt" onclick="document.querySelector('#livePanel').hidden=true">إغلاق</button></div>`);
+  renderList("");
+  const inp=$("#liveShareSearch");
+  if(inp)inp.oninput=()=>renderList(inp.value);
+  const cp=$("#liveShareCopy");if(cp)cp.onclick=()=>{
+    if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>toast("اننسخ رابط البث 🔗"));
+    else toast(link)};
+  const sy=$("#liveShareSystem");if(sy)sy.onclick=shareLiveLink;
 }
 $("#liveShareSetupBtn").onclick=shareLiveLink;
 function openLive(){
@@ -7063,15 +7474,19 @@ async function liveSignal(to,type,data){
     {method:"POST",body:JSON.stringify({to,from:liveState.me,type,data})})}catch(e){}
 }
 function liveChatRender(chat){
-  $("#liveChat").innerHTML=(chat||[]).map(c=>`<div>${c.handle?`<b data-chat-handle="${esc(c.handle)}" title="ادعُه ضيفًا">${esc(c.name)}:</b>`:`<b>${esc(c.name)}:</b>`} ${esc(c.text)}</div>`).join("");
+  /* Mohammed 2026-12-30 «لو أبغى أرد على الشخص ما أقدر» like his video:
+     tap a name or message -> @handle fills the box, reply reaches chat
+     with the mention. Lamha identity, no copied names/assets. */
+  $("#liveChat").innerHTML=(chat||[]).map(c=>c.handle?
+    `<div class="liveChatRow" data-chat-reply="${esc(c.handle)}" title="اضغط للرد على @${esc(c.handle)}"><b>${esc(c.name)}:</b> ${c.replyTo?`<span class="replyTag">↩ @${esc(c.replyTo)}</span> `:""}${esc(c.text)}</div>`:
+    `<div><b>${esc(c.name)}:</b> ${esc(c.text)}</div>`).join("");
   $("#liveChat").scrollTop=1e9;
-  /* Mohammed live videos: invite a guest straight from the comments */
-  $$("#liveChat [data-chat-handle]").forEach(el=>el.onclick=async()=>{
-    if(!liveState||!liveState.host)return;
-    const v=(liveState.viewerList||[]).find(x=>x.handle===el.dataset.chatHandle);
-    if(!v)return toast("هذا المعلق مو في قائمة المشاهدين الآن");
-    const d=await guestAction("guest-invite",v.id);
-    if(d)toast("دعوته من التعليقات يطلع ضيفًا معك 🎙")});
+  $$("#liveChat [data-chat-reply]").forEach(el=>el.onclick=()=>{
+    if(!liveState)return;
+    const h=el.dataset.chatReply;liveState.replyTo=h;
+    const inp=$("#liveChatInput");
+    inp.value="@"+h+" ";inp.placeholder="رد على @"+h+"…";inp.focus();
+    toast("اكتب ردك على @"+h+" واضغط إرسال ↩")});
 }
 /* Mohammed 2026-12-30: "البث يكون نفس الي في اصوره بظبط" + video +
    "اريد نفس اليقونات" + "الشاشة كملة" + "اقدر اطلع ناس في البث".
@@ -7103,13 +7518,32 @@ function syncLiveRoomUI(){
   $("#liveHostAvatar").innerHTML=av?`<img src="${av}" alt="">`:esc((hostName||"ل")[0]);
   $("#liveNotifyText").textContent=liveState.host?
     "جارٍ إشعار متابعيك أنك مباشر الآن!":"أنت تشاهد بثًا مباشرًا في لمحة";
-  $("#liveRoomInfo").textContent="👁 "+(liveState.viewers||0);
+  $("#liveRoomInfo").textContent="👁 المشاهدون "+(liveState.viewers||0);
+  $("#liveEndBtn").hidden=!liveState.host;
+  {const vb=$("#liveViewersBadge");if(vb){vb.hidden=!(liveState.viewers>0);vb.textContent=liveState.viewers||0}}
+  if(liveState.viewersPanelOpen&&!$('#livePanel').hidden)renderLiveViewersPanel();
   $("#liveTopName").textContent=hostName;
   $("#liveTopAvatar").innerHTML=av?`<img src="${av}" alt="">`:esc((hostName||"ل")[0]);
   const reqs=(liveState.guests||[]).filter(g=>g.state==="requested").length;
   const badge=$("#liveGuestBadge");
   badge.hidden=!(liveState.host&&reqs);badge.textContent=reqs||"";
-  renderGuestTiles();
+  renderGuestTiles();syncLiveFollowUI();renderCoinChips(false);renderLiveRankChips();
+}
+function syncLiveFollowUI(){
+  const b=$("#liveFollowBtn"),m=$("#liveMsgBtn");if(!b||!liveState)return;
+  const hostHandle=liveState.hostHandle||"";
+  if(liveState.host||!hostHandle||hostHandle===(serverMe&&serverMe.handle)){
+    b.hidden=true;if(m)m.hidden=true;return}
+  b.hidden=false;const on=following.has(hostHandle);
+  b.classList.toggle("on",on);b.textContent=on?"تتابعه ✓":"متابعة +";
+  if(m)m.hidden=!on;
+}
+function renderLiveRankChips(){
+  if(!liveState)return;const pub=liveState.pub||{};
+  const l=$("#liveRankLikes"),g=$("#liveRankGifts");
+  if(l)l.textContent="❤️ "+fmt(pub.likes||0)+" إعجاب";
+  if(g)g.textContent="🎁 "+fmt(pub.giftPoints||0)+" نقطة هدايا";
+  renderCoinChips(false);
 }
 /* Mohammed 2026-12-30 video "شوف الفيديوهات": guest seat grid like
    the video in Lamha identity — host + first guest as two large tiles
@@ -7162,6 +7596,7 @@ function renderGuestTiles(){
   const hostName=liveState.host?((serverMe&&serverMe.name)||"أنت"):(liveState.hostName||"صاحب البث");
   const tile=g=>`<div class="guestTile" data-guest="${g.id}">
       <video playsinline autoplay ${g.id===liveState.me?"muted":""}></video>
+      <span class="gPts">🪙 ${fmt(((liveState.pub||{}).guestPoints||{})[g.handle]||0)}</span>
       <span class="gName">${esc(g.name||"ضيف")}${g.id===liveState.me?" (أنت)":""}</span>
       ${liveState.host?`<button class="gKick" data-kick="${g.id}" aria-label="نزّل الضيف">✕</button>`:""}</div>`;
   const empty=(label)=>`<button class="guestTile emptySeat" data-seat><span class="plus">+</span><small>${label}</small></button>`;
@@ -7171,7 +7606,7 @@ function renderGuestTiles(){
   for(let i=0;i<emptyCount;i++)
     row+=empty(live.length>=4?"قائمة الانتظار":"طلب");
   box.innerHTML=`<div class="guestGridTop">
-      <div class="guestTile hostTile"><span class="gName">${esc(hostName)} · المضيف</span></div>
+      <div class="guestTile hostTile"><span class="gPts">🪙 ${fmt((liveState.pub||{}).hostTapCoins||0)}</span><span class="gName">${esc(hostName)} · المضيف</span></div>
       ${live[0]?tile(live[0]):empty("طلب")}
     </div><div class="guestGridRow">${row}</div>`;
   box.querySelector(".hostTile").prepend(hostVideo);
@@ -7197,13 +7632,13 @@ async function guestAction(action,viewerId){
     if(d.guests)liveState.guests=d.guests;syncLiveRoomUI();return d;
   }catch(e){toast(e.message);return null}
 }
-function livePanel(html){const p=$("#livePanel");p.innerHTML=html;p.hidden=false}
-function closeLivePanel(){$("#livePanel").hidden=true}
+function livePanel(html){const p=$("#livePanel");p.innerHTML=html;p.hidden=false;if(liveState)liveState.viewersPanelOpen=false}
+function closeLivePanel(){$("#livePanel").hidden=true;if(liveState)liveState.viewersPanelOpen=false}
 $("#liveEventsBtn").onclick=()=>{
   livePanel(`<h4>📅 أحداث LIVE — بثوث حية الآن</h4>`+(liveRooms.length?liveRooms.map(l=>
     `<div class="pRow"><span class="avatar" style="background:linear-gradient(135deg,#00c2a8,#ffb52e)">${l.avatar?`<img src="${l.avatar}" alt="">`:esc((l.name||"ل")[0])}</span><b>${esc(l.title)}<br><small>👁 ${l.viewers} مشاهد</small></b><span class="liveBadge">LIVE</span></div>`).join("")
     :`<p>لسا ما في بث ثانٍ حي الآن.</p>`)+`<div class="pRow"><button class="pBtn alt" onclick="document.querySelector('#livePanel').hidden=true">إغلاق</button></div>`)};
-$("#liveShareBtn").onclick=()=>{if(liveState)liveApi("share",{}).catch(()=>{});shareLiveLink()};
+$("#liveShareBtn").onclick=()=>{if(liveState)liveApi("share",{}).catch(()=>{});openLiveShareSheet()};
 $("#liveFxBtn2").onclick=()=>{
   livePanel(`<h4>✨ المؤثرات</h4><div class="liveFxRow" id="liveFxRow2"></div>
     <div class="pRow"><button class="pBtn alt" onclick="document.querySelector('#livePanel').hidden=true">إغلاق</button></div>`);
@@ -7226,28 +7661,52 @@ $("#liveMoreBtn").onclick=()=>{
     await stopLive();toast("طلعت من البث")};
 };
 function viewerRowsHtml(forGuests){
-  const list=liveState.viewerList||[];
-  if(!list.length)return `<p>لسا ما دخل مشاهدون حقيقيون. شارك رابط بثك ويجون.</p>`;
-  return list.map(v=>{
-    const g=(liveState.guests||[]).find(x=>x.id===v.id);
+  const list=[...(liveState.viewerList||[])];
+  /* guests are in the live too, even if an old server omitted them */
+  for(const g of (liveState.guests||[]))
+    if((g.state==="live"||g.state==="requested")&&!list.some(v=>v.id===g.id||(g.handle&&v.handle===g.handle)))
+      list.push({id:g.id,handle:g.handle||"",name:g.name||"ضيف",avatar:g.avatar||""});
+  const meHandle=serverMe?serverMe.handle:"";
+  const hostHandle=liveState.host?meHandle:(liveState.hostHandle||"");
+  const hostName=liveState.host?((serverMe&&serverMe.name)||"أنت"):(liveState.hostName||"صاحب البث");
+  const hostAv=liveState.host?myAvatarSrc():(liveState.hostAvatar||"");
+  const social=h=>{if(!h||h===meHandle)return "";
+    const on=following.has(h);
+    return `<button class="pBtn ${on?"alt":""}" data-vfollow="${esc(h)}">${on?"تتابعه ✓":"متابعة +"}</button><button class="pBtn alt" data-vmsg="${esc(h)}">مراسلة 💬</button>`};
+  let html=`<div class="pRow"><span class="avatar" style="background:linear-gradient(135deg,#00c2a8,#ffb52e)">${hostAv?`<img src="${hostAv}" alt="">`:esc((hostName||"ل")[0])}</span><b>${esc(hostName)} · 🔴 صاحب البث${hostHandle?`<br><small>@${esc(hostHandle)}</small>`:""}</b>${social(hostHandle)}</div>`;
+  if(!list.length)return html+`<p>لسا ما دخل مشاهدون حقيقيون. شارك رابط بثك ويجون.</p>`;
+  return html+list.map(v=>{
+    const g=(liveState.guests||[]).find(x=>x.id===v.id||(v.handle&&x.handle===v.handle));
     let btn="";
     if(liveState.host&&forGuests){
       if(g&&g.state==="live")btn=`<button class="pBtn" data-down="${v.id}">نزّله</button>`;
       else if(g&&g.state==="requested")btn=`<button class="pBtn" data-up="${v.id}">طلّعه ✓</button>`;
       else btn=`<button class="pBtn alt" data-invite="${v.id}">طلّعه في البث</button>`;
     }
-    return `<div class="pRow"><span class="avatar" style="background:linear-gradient(135deg,#00c2a8,#ffb52e)">${v.avatar?`<img src="${v.avatar}" alt="">`:esc((v.name||"ل")[0])}</span><b>${esc(v.name||"مشاهد")}${g&&g.state==="live"?" · 🎙 ضيف في البث":g&&g.state==="requested"?" · يطلب الطلوع":""}</b>${btn}</div>`;
+    const tag=g&&g.state==="live"?" · 🎙 ضيف في البث":g&&g.state==="requested"?" · يطلب الطلوع":" · 👁 مشاهد";
+    return `<div class="pRow"><span class="avatar" style="background:linear-gradient(135deg,#00c2a8,#ffb52e)">${v.avatar?`<img src="${v.avatar}" alt="">`:esc((v.name||"ل")[0])}</span><b>${esc(v.name||"مشاهد")}${v.handle===meHandle?" (أنت)":""}${tag}${v.handle?`<br><small>@${esc(v.handle)}</small>`:""}</b>${btn}${social(v.handle)}</div>`;
   }).join("");
 }
+function renderLiveViewersPanel(){
+  if(!liveState)return;
+  liveState.viewersPanelOpen=true;
+  livePanel(`<h4>👥 من في البث الآن — المشاهدون (${liveState.viewers||0})</h4>
+    <p style="line-height:1.7">تتحدث القائمة مباشرة، ومن يخرج يختفي اسمه.</p>`+viewerRowsHtml(false)+
+    `<div class="pRow"><button class="pBtn alt" id="liveViewersClose">إغلاق</button></div>`);
+  liveState.viewersPanelOpen=true;bindViewerPanel();
+  const c=$("#liveViewersClose");if(c)c.onclick=closeLivePanel;
+}
 function bindViewerPanel(){
+  $$("#livePanel [data-vfollow]").forEach(b=>b.onclick=async()=>{await toggleFollowOnce(b.dataset.vfollow);syncLiveFollowUI();if(liveState&&liveState.viewersPanelOpen)renderLiveViewersPanel()});
+  $$("#livePanel [data-vmsg]").forEach(b=>b.onclick=()=>{closeLivePanel();openChat(b.dataset.vmsg)});
   $$("#livePanel [data-up]").forEach(b=>b.onclick=async()=>{await guestAction("guest-accept",b.dataset.up);$("#liveGuestBtn").onclick()});
   $$("#livePanel [data-invite]").forEach(b=>b.onclick=async()=>{const d=await guestAction("guest-invite",b.dataset.invite);
     if(d)toast("دعوته يطلع معك في البث، إذا قبل بيطلع بكاميرته 🎙");$("#liveGuestBtn").onclick()});
   $$("#livePanel [data-down]").forEach(b=>b.onclick=async()=>{await guestAction("guest-remove",b.dataset.down);$("#liveGuestBtn").onclick()});
 }
-$("#liveViewersBtn").onclick=()=>{
-  livePanel(`<h4>👥 المشاهدون (${liveState.viewers||0})</h4>`+viewerRowsHtml(false)+
-    `<div class="pRow"><button class="pBtn alt" onclick="document.querySelector('#livePanel').hidden=true">إغلاق</button></div>`)};
+$("#liveViewersBtn").onclick=()=>renderLiveViewersPanel();
+$("#liveRoomInfo").onclick=()=>renderLiveViewersPanel();
+$("#liveEndBtn").onclick=()=>{if(liveState&&liveState.host){closeLivePanel();$("#endConfirm").hidden=false}};
 $("#liveGuestBtn").onclick=()=>{
   if(!liveState)return;
   if(liveState.host){
@@ -7500,7 +7959,7 @@ async function stopLive(){
   if(st.guestPcs)Object.values(st.guestPcs).forEach(pc=>pc.close());
   closeLivePanel();hideGuestQueueSheet();$("#liveInviteBar").hidden=true;$("#livePausedTag").hidden=true;$("#liveWelcome").hidden=true;$("#livePauseBtn").textContent="⏸";$("#liveGuests").innerHTML="";$("#liveGuests").classList.remove("grid");$("#liveGuests").dataset.ids="";
   {const stg=$("#liveRoom .liveStage"),hv=$("#liveVideo");if(hv.parentElement!==stg)stg.insertBefore(hv,stg.firstChild)}
-  $("#liveVideo").srcObject=null;$("#endConfirm").hidden=true;
+  $("#liveVideo").srcObject=null;$("#endConfirm").hidden=true;$("#liveEndBtn").hidden=true;
   $("#liveRoom").hidden=true;$("#liveHome").hidden=false;
   syncLiveTools();startLivePreview();
   loadFeed(true).then(renderLiveList);
@@ -7508,14 +7967,19 @@ async function stopLive(){
 }
 $("#endCancelBtn").onclick=()=>{$("#endConfirm").hidden=true};
 $("#endNowBtn").onclick=async()=>{
-  const r=await stopLive();toast("انتهى البث");
-  if(r&&r.host&&r.summary)showLiveSummary(r.summary,r.recUrl);
-  else if(r&&r.host)toast("انتهى بثك، وملخصه محفوظ في حسابك")};
-$("#liveChatSend").onclick=async()=>{
-  const v=$("#liveChatInput").value.trim();if(!v||!liveState)return;
+  $("#endNowBtn").disabled=true;
+  const r=await stopLive();$("#endNowBtn").disabled=false;
+  stopLivePreview();toast("انتهى البث");
+  if(r&&r.host&&r.summary){$("#liveHome").hidden=true;$("#liveRoom").hidden=false;showLiveSummary(r.summary,r.recUrl)}
+  else if(r&&r.host){toast("انتهى بثك، وملخصه محفوظ في حسابك");$("#liveWrap").classList.remove("open");showPage("home");loadFeed(true)}};
+async function sendLiveChat(){
+  const inp=$("#liveChatInput"),v=inp.value.trim();if(!v||!liveState)return;
+  const replyTo=liveState.replyTo&&v.startsWith("@"+liveState.replyTo)?liveState.replyTo:"";
   try{const d=await api("/api/lamha/live/"+liveState.id+"/chat",
-      {method:"POST",body:JSON.stringify({text:v})});
-    $("#liveChatInput").value="";liveChatRender(d.chat)}catch(e){toast(e.message)}};
+      {method:"POST",body:JSON.stringify({text:v,replyTo})});
+    inp.value="";inp.placeholder="اكتب في البث…";liveState.replyTo="";liveChatRender(d.chat)}catch(e){toast(e.message)}}
+$("#liveChatSend").onclick=sendLiveChat;
+$("#liveChatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendLiveChat()});
 /* ===== 2.98.0 live videos (Mohammed): host tools sheet, gifts with
    free Lamha points, co-host invites, rankings, like hearts, poll,
    treasure chest, draw-and-guess, backgrounds, karaoke, events,
@@ -7537,7 +8001,7 @@ function applyLivePublicState(st,myPoints){
   else tv.hidden=true;
   const stage=$("#liveRoom .liveStage");
   if(st.background)stage.dataset.bg=st.background;else delete stage.dataset.bg;
-  renderLivePoll();
+  renderLivePoll();renderLiveRankChips();
 }
 function spawnHearts(n){
   const box=$("#liveHearts");if(!box)return;
@@ -7570,12 +8034,33 @@ function renderLivePoll(){
       if(liveState.pub)liveState.pub.poll=d.poll;renderLivePoll();toast("انحسب صوتك 🗳")}
     catch(e){toast(e.status===404?"التصويت يحتاج تحديث خادم لمحة":e.message)}});
 }
-$("#liveLikeBtn").onclick=async()=>{
+async function tapLivePerson(box,x,y){
   if(!liveState)return;spawnHearts(4);
+  if(!liveState.host)earnTapCoin("live",liveState.id,box||$("#liveRoom .liveStage"),x,y);
+  else tapToast("عملات الكبس من بثوث الناس، مو من بثك أنت 🪙");
   try{const d=await liveApi("like",{});
     if(liveState.pub)liveState.pub.likes=d.likes;
-    $("#liveTopLikes").textContent="❤️ "+fmt(d.likes)}
-  catch(e){if(e.status!==404)toast(e.message)}};
+    $("#liveTopLikes").textContent="❤️ "+fmt(d.likes);renderLiveRankChips()}
+  catch(e){if(e.status!==404)toast(e.message)}
+}
+$("#liveLikeBtn").onclick=()=>tapLivePerson();
+$("#liveRoom .liveStage").addEventListener("click",e=>{
+  if(!liveState)return;
+  if(e.target.closest("button,input,.livePanel,.guestQueueSheet,#endConfirm,#liveInviteBar,.commentRow,.liveBar,.liveTopBar,#liveEndBtn,#liveRoomInfo"))return;
+  const stage=$("#liveRoom .liveStage"),rect=stage.getBoundingClientRect();
+  tapLivePerson(stage,e.clientX-rect.left,e.clientY-rect.top);
+});
+$("#liveFollowBtn").onclick=async()=>{
+  if(!liveState||liveState.host||!liveState.hostHandle)return;
+  if(!token){$("#authWrap").classList.add("open");return toast("سجّل دخولك أولًا عشان تتابع صاحب البث")}
+  try{await toggleFollowOnce(liveState.hostHandle);
+    posts.forEach(x=>{if(x.real){x.followingAuthor=following.has(x.handle);x.friendAuthor=following.has(x.handle)}});
+    posts.forEach(updatePostUI);syncLiveFollowUI()}
+  catch(e){toast(e.message)}
+};
+$("#liveMsgBtn").onclick=()=>{if(liveState&&liveState.hostHandle)openChat(liveState.hostHandle)};
+$("#liveCoins").onclick=()=>openCoinWallet();
+$("#topCoins").onclick=()=>openCoinWallet();
 $("#livePauseBtn").onclick=()=>{
   if(!liveState||!liveState.host)return toast("الإيقاف المؤقت للمضيف بس");
   liveState.paused=!liveState.paused;
@@ -7679,7 +8164,7 @@ async function openGiftSheet(tab){
         applyLivePublicState(r.liveState,r.myPoints);if(liveState)liveState.myCoins=r.myCoins||0;showGiftBanner(r.gift);
         toast("وصلت هديتك "+r.gift.icon+" "+r.gift.name+"، عملاتك "+fmt(r.myCoins||0)+" ونقاطك "+fmt(r.myPoints));
         openGiftSheet("gifts")}
-      catch(e){toast(e.status===404?"إرسال الهدية يحتاج تحديث خادم لمحة، ما انخصم منك شيء":e.message)}});
+      catch(e){toast(e.status===404?"إرسال الهدية يحتاج تحديث خادم لمحة، ما انخصم منك شيء":e.message)}};
   }
   $$("#livePanel [data-gtab]").forEach(b=>b.onclick=()=>openGiftSheet(b.dataset.gtab));
   const gbc=$("#giftBuyCoins");if(gbc)gbc.onclick=()=>openLiveTool("coins");
@@ -8018,7 +8503,7 @@ function showLiveSummary(sum,recUrl){
     </div>
     <button class="primary" id="sumDoneBtn">تم ✓</button>`;
   box.hidden=false;
-  const close=()=>{box.hidden=true;box.innerHTML=""};
+  const close=()=>{box.hidden=true;box.innerHTML="";stopLivePreview();$("#liveRoom").hidden=true;$("#liveHome").hidden=false;$("#liveWrap").classList.remove("open");showPage("home");loadFeed(true)};
   $("#sumCloseBtn").onclick=close;$("#sumDoneBtn").onclick=close;
   const hb=$("#sumHeartBtn");if(hb)hb.onclick=async()=>{
     try{await api("/api/lamha/messages",{method:"POST",
@@ -10578,6 +11063,7 @@ if(!(token&&serverMe)&&hasSavedSession())scheduleAccountRestore(300);
 setTimeout(()=>{flushChatOutbox(true);restoreChatArchive()},2500);
 loadVault().then(()=>{try{renderFeed(currentId);renderProfile()}catch(e){}});
 if(token&&serverMe)refreshSavedSnapshot();
+window.__lamhaMainReady=true;
 loadFeed(true).then(()=>{refreshMyProfile();
   const u=new URLSearchParams(location.search).get("u");
   if(u)openProfile(u)});

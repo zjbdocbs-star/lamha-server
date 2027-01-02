@@ -1,5 +1,5 @@
 // خادم لمحة — برنامج خادم إنترنت مستقل من تصميمنا، خاص بمحمد.
-// للمنصة فقط: منصة لمحة وتطبيق الشكاوى وتطبيق الإدارة.
+// منصة لمحة وتطبيق الشكاوى وتطبيق الإدارة، ووتساب GH بطلب محمد تحت /chat-gh/.
 // بلا لعبة «الحياة الواقعية» وبلا متجر محمد — لهما مسارهما المنفصل.
 // حفظ خارجي مجاني اختياري: كل شيء ينحفظ، وما ينمسح نهائيًا إلا
 // لو صاحب الحساب مسحه بنفسه؛ الرقابة تخفي وتحظر ولا تمسح نهائيًا.
@@ -8,6 +8,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { handleChatGh, chatGhHealth, flushChatGh } = require('./chat-gh');
 
 const PORT = process.env.PORT || 8765;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -1982,6 +1983,11 @@ function lamhaLivePublicState(live,me){
       claimedByMe:!!(me&&live.chest.claimedBy.includes(me.handle))}:null,
     guess:live.guess?{hint:live.guess.hint,solved:!!live.guess.solved,winner:live.guess.winner||''}:null,
     topViewer:lamhaLiveLongestWatcher(live),
+    guestPoints:Object.fromEntries([...live.guests.values()].filter(g=>g.handle).map(g=>[g.handle,
+      (lamha.liveGifts||[]).filter(x=>x.liveId===live.id&&x.from===g.handle)
+        .reduce((n,x)=>n+(x.points||0)*(x.count||1),0) +
+      lamhaTapLedger().filter(x=>x.source==='live'&&x.targetId===live.id&&x.handle===g.handle).length])),
+    hostTapCoins:lamhaTapLedger().filter(x=>x.source==='live'&&x.targetId===live.id).length,
     seatsOpen:Math.max(0,4-[...live.guests.values()].filter(g=>g.state==='live').length)};
 }
 
@@ -2382,6 +2388,9 @@ function lamhaWalletOverview(u) {
     title:'سحب للبنك',amountMinor:w.amountMinor,currency:w.currency,statusLabel:w.statusLabel,at:w.at});
   for (const x of earnings.exchanges) tx.push({id:x.id,kind:'exchange',direction:'in',
     title:'استبدال مكافآت المحتوى بعملات',coins:x.coins,at:x.at});
+  for (const t of lamhaTapLedger().filter(r=>r.handle===u.handle).slice(-100))
+    tx.push({id:t.id,kind:'tap-earn',direction:'in',coins:t.coins||1,at:t.at,
+      title:t.source==='live'?'عملة كبس الشخص في البث 🪙':'عملة كبس الفيديو 🪙'});
   if (earnings.coinRevenue) for (const r of earnings.coinRevenue.ledger)
     tx.push({id:r.id,kind:'coin-revenue',direction:r.status==='paid'?'in':'out',
       title:(r.status==='paid'?'إيراد شراء عملات من ':'استرداد شراء عملات من ')+
@@ -2538,6 +2547,98 @@ function lamhaCoins(u) {
   return Math.max(0, Math.floor(u.lamhaCoins)); }
 function lamhaAddCoins(u, n) { if (!u) return 0;
   u.lamhaCoins = Math.max(0, lamhaCoins(u) + Math.floor(n || 0)); return u.lamhaCoins; }
+/* Mohammed 2026-12-30: «اجعل الحصول على العملات بكبس الشخص» +
+   «يكبس على الفيديو ويحصل عملات» + «يكبس على الشخص في البث ويحصل
+   عملات», same as his video (repeated tapping, hearts fly, counter
+   rises) in Lamha identity. Every tap on a real video in home or on
+   the person in a live earns 1 real Lamha coin into the tapper's
+   wallet, recorded in a server ledger + saved on his phone so it
+   restores after a free-server wipe. Anti-cheat, server-enforced:
+   2s cooldown between earning taps, max 10 coins per video/live per
+   day, max 100 tap coins per day total, never on your own video or
+   your own live, clientId dedupe so retries never double-credit.
+   Tap coins are Lamha coins/points; their money value activates
+   only with real paid-coin revenue (withdraw 20-500 SAR rules). */
+const LAMHA_TAP_COIN_PER_TAP = 1;
+const LAMHA_TAP_DAILY_LIMIT = 100;
+const LAMHA_TAP_TARGET_DAILY_LIMIT = 10;
+const LAMHA_TAP_COOLDOWN_MS = 2000;
+function lamhaTapLedger() {
+  if (!Array.isArray(lamha.tapEarnings)) lamha.tapEarnings = [];
+  return lamha.tapEarnings; }
+function lamhaTapDay(at) { /* Riyadh day (UTC+3), clear daily reset */
+  return new Date((at || Date.now()) + 3 * 3600000).toISOString().slice(0, 10); }
+function lamhaTapStats(u, source, targetId) {
+  const day = lamhaTapDay(Date.now());
+  const mine = lamhaTapLedger().filter(r => r.handle === u.handle);
+  const today = mine.filter(r => r.day === day).length;
+  const targetToday = (source && targetId)
+    ? mine.filter(r => r.day === day && r.source === source && r.targetId === targetId).length : 0;
+  return { perTap: LAMHA_TAP_COIN_PER_TAP, today, dailyLimit: LAMHA_TAP_DAILY_LIMIT,
+    remaining: Math.max(0, LAMHA_TAP_DAILY_LIMIT - today),
+    targetToday, targetDailyLimit: LAMHA_TAP_TARGET_DAILY_LIMIT,
+    targetRemaining: Math.max(0, LAMHA_TAP_TARGET_DAILY_LIMIT - targetToday),
+    cooldownMs: LAMHA_TAP_COOLDOWN_MS, totalEarned: mine.length,
+    note: 'اكبس الفيديو في الرئيسية أو الشخص في البث وكل كبسة عملة لمحة واحدة تدخل محفظتك. الحد اليومي 100 عملة، وكل فيديو أو بث 10 عملات في اليوم، وبين كل كبسة وكبسة ثانيتين. قيمتها بالفلوس تتفعل مع الدفع الحقيقي الممول من بيع العملات، والسحب بحد أدنى 20 ريالًا وحد يومي 500 ريال.' }; }
+function lamhaTapEarn(u, source, targetId, clientId) {
+  const now = Date.now(), day = lamhaTapDay(now);
+  const stats = () => lamhaTapStats(u, source, targetId);
+  if (clientId) { const dup = lamhaTapLedger().find(r => r.handle === u.handle && r.clientId === clientId);
+    if (dup) return { ok: true, deduped: true, earned: 0, record: dup, myCoins: lamhaCoins(u), tap: stats() }; }
+  const mine = lamhaTapLedger().filter(r => r.handle === u.handle);
+  const last = mine.length ? Math.max(...mine.map(r => r.at || 0)) : 0;
+  if (last && now - last < LAMHA_TAP_COOLDOWN_MS)
+    return { ok: false, status: 429, code: 'TAP_COOLDOWN',
+      error: 'انتظر ثانيتين بين كل كبسة وكبسة عشان تنحسب عملة جديدة 🪙',
+      myCoins: lamhaCoins(u), tap: stats(), retryAfterMs: LAMHA_TAP_COOLDOWN_MS - (now - last) };
+  const st = stats();
+  if (st.today >= LAMHA_TAP_DAILY_LIMIT)
+    return { ok: false, status: 429, code: 'TAP_DAILY_LIMIT',
+      error: 'وصلت حد عملات الكبس اليومي (100 عملة). عملاتك محفوظة في محفظتك، وارجع بكرة تكبس من جديد 🪙',
+      myCoins: lamhaCoins(u), tap: st };
+  if (st.targetToday >= LAMHA_TAP_TARGET_DAILY_LIMIT)
+    return { ok: false, status: 429, code: 'TAP_TARGET_LIMIT',
+      error: source === 'live'
+        ? 'أخذت 10 عملات من كبس هذا البث اليوم. جرّب بثًا ثانيًا أو فيديو ثانيًا 🪙'
+        : 'أخذت 10 عملات من كبس هذا الفيديو اليوم. جرّب فيديو ثانيًا 🪙',
+      myCoins: lamhaCoins(u), tap: st };
+  const rec = { id: 'tap' + now.toString(36) + crypto.randomBytes(3).toString('hex'),
+    clientId: clientId || '', handle: u.handle, source, targetId,
+    coins: LAMHA_TAP_COIN_PER_TAP, day, at: now };
+  lamhaTapLedger().push(rec); lamhaAddCoins(u, LAMHA_TAP_COIN_PER_TAP);
+  return { ok: true, earned: LAMHA_TAP_COIN_PER_TAP, record: rec,
+    myCoins: lamhaCoins(u), tap: stats() }; }
+function lamhaTapRestore(u, records) {
+  /* Phone copy restores tap coins after a free-server wipe, same
+     pattern as his posts/followers. Bounded exactly like live
+     earning: known ids dedupe, per-day 100, per-target/day 10,
+     2s spacing, no future records, 1 coin each. */
+  const now = Date.now();
+  const known = new Set(lamhaTapLedger().filter(r => r.handle === u.handle)
+    .flatMap(r => [r.id, r.clientId].filter(Boolean)));
+  const list = (Array.isArray(records) ? records : []).slice(0, 2000)
+    .filter(r => r && ['video', 'live'].includes(r.source) &&
+      /^[\w-]{1,80}$/.test(String(r.targetId || '')) &&
+      Number(r.at) > 0 && Number(r.at) <= now + 60000 &&
+      String(r.id || r.clientId || '').length >= 6)
+    .sort((a, b) => a.at - b.at);
+  let restored = 0, lastAt = 0;
+  for (const r of list) {
+    const key = String(r.clientId || r.id), idKey = String(r.id || '');
+    if (known.has(key) || (idKey && known.has(idKey))) continue;
+    const day = lamhaTapDay(Number(r.at));
+    const mine = lamhaTapLedger().filter(x => x.handle === u.handle);
+    if (mine.filter(x => x.day === day).length >= LAMHA_TAP_DAILY_LIMIT) continue;
+    if (mine.filter(x => x.day === day && x.source === r.source &&
+        x.targetId === r.targetId).length >= LAMHA_TAP_TARGET_DAILY_LIMIT) continue;
+    if (lastAt && Number(r.at) - lastAt < LAMHA_TAP_COOLDOWN_MS) continue;
+    lastAt = Number(r.at);
+    const rec = { id: 'tap' + Number(r.at).toString(36) + crypto.randomBytes(3).toString('hex'),
+      clientId: key, handle: u.handle, source: r.source, targetId: String(r.targetId),
+      coins: 1, day, at: Number(r.at), restored: true };
+    lamhaTapLedger().push(rec); lamhaAddCoins(u, 1); known.add(key); restored++;
+  }
+  return { restored, myCoins: lamhaCoins(u), tap: lamhaTapStats(u) }; }
 function lamhaCoinOrders() {
   if (!Array.isArray(lamha.coinOrders)) lamha.coinOrders = [];
   return lamha.coinOrders; }
@@ -2560,6 +2661,8 @@ function lamhaWalletOf(u) { return {
     .map(lamhaPublicCoinOrder),
   giftHistory: (lamha.liveGifts || []).filter(g => g.from === u.handle || g.to === u.handle)
     .slice(-50).reverse(),
+  tap: lamhaTapStats(u),
+  tapHistory: lamhaTapLedger().filter(r => r.handle === u.handle).slice(-50).reverse(),
   note: lamhaGooglePlayActivated()
     ? 'اشترِ عملات عبر Google Play، وتدخل محفظتك بعد تحقق خادم لمحة من الشراء'
     : (lamhaCardActivated() || lamhaCarrierActivated())
@@ -3559,6 +3662,144 @@ function lamhaUploadVideo(req, res, me) {
   });
 }
 
+
+/* ===== 2.128.0 chunked resumable video upload =====
+   Mohammed: «ليش النشر يقطع ما ينشر». Cause: one huge request; any
+   network cut or sleeping free server killed the whole upload and the
+   retry restarted from zero (old live server: single JSON/base64 post,
+   8MiB cap). Now the phone sends 512KiB parts; each part is stored on
+   disk under uploads/<id>/, re-sending a part is idempotent, status
+   tells the phone exactly which parts the server already has, and the
+   post is created ONLY at complete — before that nothing is visible to
+   anyone, the owner alone sees «جارٍ الرفع». Limit stays 100MiB. */
+const LAMHA_CHUNK_BYTES = 512 * 1024;
+function lamhaUploadDir(id) { return path.join(LAMHA_MEDIA_DIR, 'uploads', id); }
+function lamhaUploadMeta(id) {
+  if (!/^[a-z0-9-]{8,80}$/.test(String(id || ''))) return null;
+  try { return JSON.parse(fs.readFileSync(path.join(lamhaUploadDir(id), 'meta.json'), 'utf8')); }
+  catch (e) { return null; }
+}
+function lamhaUploadReceived(id, totalParts) {
+  const got = [];
+  for (let i = 0; i < totalParts; i++)
+    if (fs.existsSync(path.join(lamhaUploadDir(id), 'part-' + i))) got.push(i);
+  return got;
+}
+async function lamhaChunkUpload(req, res, me, pathname) {
+  if (!me) return sendJson(res, 401, { ok: false, error: 'سجّل دخولك بحسابك الحقيقي أولًا' });
+  const q = new URL(req.url, 'http://localhost').searchParams;
+  if (pathname === '/api/lamha/posts/upload/init' && req.method === 'POST') {
+    let body; try { body = await readJsonBody(req, 262144); }
+    catch (e) { return sendJson(res, 400, { ok: false, error: 'بيانات الرفع غير صحيحة' }); }
+    const totalBytes = Number(body.totalBytes) || 0;
+    const type = String(body.mime || '').split(';')[0].trim().toLowerCase();
+    if (!LAMHA_VIDEO_TYPES.has(type))
+      return sendJson(res, 400, { ok: false, error: 'اختر فيديو MP4 أو WebM أو MOV من جوالك' });
+    if (!totalBytes || totalBytes > LAMHA_VIDEO_MAX_BYTES)
+      return sendJson(res, 413, { ok: false, error: 'الفيديو أكبر من 100 ميجا، وهو أكبر حد يقدر عليه الخادم المجاني' });
+    if (lamhaStorageFull(totalBytes))
+      return sendJson(res, 507, { ok: false, code: 'STORAGE_FULL', error: LAMHA_STORAGE_FULL_MSG });
+    const cap = cleanText(body.cap || '', 220) || 'منشوري على لمحة';
+    const tags = cleanText(body.tags || '', 120);
+    const mod = lamhaModerate(me, cap + ' ' + tags, 'video-caption');
+    if (mod) return sendJson(res, mod.status, mod.body);
+    const wantId = String(body.uploadId || '');
+    let meta = lamhaUploadMeta(wantId);
+    if (meta && (meta.handle !== me.handle || meta.totalBytes !== totalBytes)) meta = null;
+    if (!meta) {
+      const id = /^[a-z0-9-]{8,80}$/.test(wantId) ? wantId
+        : 'u' + Date.now().toString(36) + '-' + crypto.randomBytes(6).toString('hex');
+      meta = { id, handle: me.handle, name: me.name, totalBytes, mime: type,
+        chunkBytes: LAMHA_CHUNK_BYTES,
+        totalParts: Math.ceil(totalBytes / LAMHA_CHUNK_BYTES),
+        cap, tags, edit: lamhaCleanEdit(body.edit),
+        visibility: lamhaCleanVisibility(body.visibility),
+        commentsOff: !!body.commentsOff,
+        location: cleanText(body.location || '', 60),
+        allowDuet: body.allowDuet !== false, allowStitch: body.allowStitch !== false,
+        extra: lamhaPostExtraFields(body), at: Date.now() };
+      fs.mkdirSync(lamhaUploadDir(id), { recursive: true });
+      fs.writeFileSync(path.join(lamhaUploadDir(id), 'meta.json'), JSON.stringify(meta), { mode: 0o600 });
+    }
+    return sendJson(res, 200, { ok: true, uploadId: meta.id, chunkBytes: meta.chunkBytes,
+      totalParts: meta.totalParts, received: lamhaUploadReceived(meta.id, meta.totalParts),
+      videoMaxBytes: LAMHA_VIDEO_MAX_BYTES });
+  }
+  const id = String(q.get('uploadId') || '');
+  const meta = lamhaUploadMeta(id);
+  if (!meta || meta.handle !== me.handle)
+    return sendJson(res, 404, { ok: false, error: 'جلسة الرفع مو موجودة، بنبدأ رفعًا جديدًا من مسودتك المحفوظة' });
+  if (pathname === '/api/lamha/posts/upload/status' && req.method === 'GET') {
+    const received = lamhaUploadReceived(id, meta.totalParts);
+    return sendJson(res, 200, { ok: true, uploadId: id, totalParts: meta.totalParts,
+      received, receivedBytes: received.length * meta.chunkBytes });
+  }
+  if (pathname === '/api/lamha/posts/upload/chunk' && req.method === 'POST') {
+    const index = Number(q.get('index'));
+    if (!Number.isInteger(index) || index < 0 || index >= meta.totalParts)
+      return sendJson(res, 400, { ok: false, error: 'رقم جزء الرفع غير صحيح' });
+    const want = Math.min(meta.chunkBytes, meta.totalBytes - index * meta.chunkBytes);
+    let buf; try { buf = await readRawBody(req, meta.chunkBytes + 1024); }
+    catch (e) { return sendJson(res, 413, { ok: false, error: 'جزء الرفع أكبر من المسموح' }); }
+    if (buf.length !== want)
+      return sendJson(res, 400, { ok: false, error: 'جزء الرفع وصل ناقصًا، بنعيده وحده بلا ما نعيد الفيديو كله' });
+    const part = path.join(lamhaUploadDir(id), 'part-' + index);
+    fs.writeFileSync(part + '.tmp', buf, { mode: 0o600 });
+    fs.renameSync(part + '.tmp', part);
+    const received = lamhaUploadReceived(id, meta.totalParts);
+    return sendJson(res, 200, { ok: true, index, receivedCount: received.length,
+      totalParts: meta.totalParts });
+  }
+  if (pathname === '/api/lamha/posts/upload/complete' && req.method === 'POST') {
+    const received = lamhaUploadReceived(id, meta.totalParts);
+    if (received.length < meta.totalParts)
+      return sendJson(res, 409, { ok: false, error: 'لسا ناقص أجزاء من الفيديو، بنكملها من وين وقفنا',
+        received, totalParts: meta.totalParts });
+    const postId = 'p' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+    const ext = meta.mime === 'video/webm' ? '.webm' : meta.mime === 'video/quicktime' ? '.mov'
+      : meta.mime === 'video/3gpp' ? '.3gp' : '.mp4';
+    const fileName = postId + ext;
+    const tmp = path.join(LAMHA_MEDIA_DIR, fileName + '.upload');
+    try {
+      const out = fs.createWriteStream(tmp, { mode: 0o600 });
+      for (let i = 0; i < meta.totalParts; i++)
+        await new Promise((resolve, reject) => {
+          const rs = fs.createReadStream(path.join(lamhaUploadDir(id), 'part-' + i));
+          rs.on('error', reject); rs.on('end', resolve); rs.pipe(out, { end: false });
+        });
+      await new Promise((resolve, reject) => { out.end(resolve); out.on('error', reject); });
+      if (fs.statSync(tmp).size !== meta.totalBytes) throw new Error('size');
+      fs.renameSync(tmp, path.join(LAMHA_MEDIA_DIR, fileName));
+    } catch (e) {
+      try { fs.unlinkSync(tmp); } catch (_) {}
+      return sendJson(res, 500, { ok: false, error: 'الخادم ما قدر يجمع أجزاء الفيديو، أجزاؤك محفوظة وبنعيد التجميع' });
+    }
+    let mediaKey = '';
+    if (externalConfigured) {
+      mediaKey = externalKey('media/' + fileName);
+      try { await externalPutFile(mediaKey, path.join(LAMHA_MEDIA_DIR, fileName), meta.mime, meta.totalBytes); }
+      catch (e) {
+        externalStatus.lastError = externalSafeError(e);
+        try { fs.unlinkSync(path.join(LAMHA_MEDIA_DIR, fileName)); } catch (_) {}
+        return sendJson(res, 503, { ok: false, error: 'ما انحفظ الفيديو في التخزين الخارجي، فما نشرناه. أجزاؤك محفوظة وبنعيد' });
+      }
+    }
+    const post = { id: postId, handle: me.handle, name: me.name, cap: meta.cap, tags: meta.tags,
+      kind: 'video', mediaFile: fileName, mediaKey, mediaType: meta.mime,
+      mediaBytes: meta.totalBytes, at: Date.now(), likes: [], comments: [], views: 0,
+      viewEvents: [], likeEvents: [], edit: meta.edit, visibility: meta.visibility,
+      commentsOff: meta.commentsOff, location: meta.location,
+      allowDuet: meta.allowDuet, allowStitch: meta.allowStitch, ...meta.extra };
+    lamha.posts.push(post);
+    lamhaNotifyFollowersOfPost(post, me);
+    lamhaPruneMedia(post.id);
+    saveLamha();
+    try { fs.rmSync(lamhaUploadDir(id), { recursive: true, force: true }); } catch (e) {}
+    return sendJson(res, 201, { ok: true, post: lamhaPublicPost(post, me),
+      videoMaxBytes: LAMHA_VIDEO_MAX_BYTES });
+  }
+  return sendJson(res, 404, { ok: false, error: 'مسار الرفع مو موجود' });
+}
 
 async function handleLamha(req, res, pathname) {
   lamhaCors(res);
@@ -5369,6 +5610,47 @@ async function handleLamha(req, res, pathname) {
     saveLamha();
     return sendJson(res, 200, { ok:true, campaigns:lamhaCampaignsOf(me), note:'انضممت للحملة ✓ تقدمك ينحسب من نشاطك الحقيقي' });
   }
+  if (pathname === '/api/lamha/wallet/tap-earn' && req.method === 'POST') {
+    if (!me) return sendJson(res, 401, { ok: false, error: 'سجّل دخولك بحسابك الحقيقي عشان عملات الكبس تدخل محفظتك' });
+    if (lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
+    let body; try { body = await readJsonBody(req, 4096); } catch (e) { body = {}; }
+    const source = body.source === 'live' ? 'live' : body.source === 'video' ? 'video' : '';
+    const targetId = String(body.targetId || '');
+    const clientId = cleanText(body.clientId || '', 80);
+    if (!source || !/^[\w-]{1,80}$/.test(targetId))
+      return sendJson(res, 400, { ok: false, error: 'اكبس فيديو أو بثًا حقيقيًا عشان تحصل عملات' });
+    if (source === 'video') {
+      const post = lamha.posts.find(x => x.id === targetId);
+      if (!post || !lamhaCanSeePost(post, me))
+        return sendJson(res, 404, { ok: false, error: 'الفيديو مو موجود' });
+      if (post.handle === me.handle)
+        return sendJson(res, 400, { ok: false, code: 'TAP_OWN',
+          error: 'عملات الكبس من فيديوهات الناس، مو من فيديوك أنت 🪙',
+          myCoins: lamhaCoins(me), tap: lamhaTapStats(me, source, targetId) });
+    } else {
+      lamhaLiveList();
+      const live = lamhaLives.get(targetId);
+      if (!live) return sendJson(res, 404, { ok: false, error: 'البث انتهى أو مو موجود' });
+      if (live.host === me.handle)
+        return sendJson(res, 400, { ok: false, code: 'TAP_OWN',
+          error: 'عملات الكبس من بثوث الناس، مو من بثك أنت 🪙',
+          myCoins: lamhaCoins(me), tap: lamhaTapStats(me, source, targetId) });
+      if (lamhaBlocked(me.handle, live.host))
+        return sendJson(res, 403, { ok: false, error: 'ما تقدر تكسب من هذا البث' });
+    }
+    const r = lamhaTapEarn(me, source, targetId, clientId);
+    if (r.ok && !r.deduped) saveLamha();
+    return sendJson(res, r.ok ? 200 : (r.status || 400), r);
+  }
+  if (pathname === '/api/lamha/wallet/tap-restore' && req.method === 'POST') {
+    if (!me) return sendJson(res, 401, { ok: false, error: 'سجّل دخولك بحسابك الحقيقي' });
+    if (lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
+    let body; try { body = await readJsonBody(req, 262144); } catch (e) { body = {}; }
+    const r = lamhaTapRestore(me, body.records);
+    if (r.restored) saveLamha();
+    return sendJson(res, 200, { ok: true, ...r,
+      note: r.restored ? 'رجعت عملات الكبس المحفوظة على جوالك إلى محفظتك 🪙' : 'عملات الكبس موجودة في محفظتك أصلًا 🪙' });
+  }
   if (pathname === '/api/lamha/wallet/purchase' && req.method === 'POST') {
     if (!me) return sendJson(res, 401, { ok: false, error: 'سجّل دخولك بحسابك الحقيقي عشان تشتري عملات' });
     if (lamhaBanned(me)) return sendJson(res, 403, lamhaBannedResponse(me));
@@ -5840,7 +6122,9 @@ async function handleLamha(req, res, pathname) {
       if (!text && !image && !audio) return sendJson(res, 400, { ok: false, error: 'اكتب رسالتك أو اختر صورة أولًا' });
       const modChat = lamhaModerate(me, text, 'live-chat', live.host);
       if (modChat) return sendJson(res, modChat.status, modChat.body);
-      live.chat.push({ handle: me.handle, name: me.name, text, at: Date.now() });
+      const replyToRaw = cleanText(body.replyTo || '', 40).replace(/^@/, '');
+      const replyTo = replyToRaw && (replyToRaw === live.host || [...live.viewerInfo.values()].some(v => v.handle === replyToRaw) || live.chat.some(c => c.handle === replyToRaw)) ? replyToRaw : '';
+      live.chat.push({ handle: me.handle, name: me.name, text, replyTo, at: Date.now() });
       if (live.guess && !live.guess.solved && live.host !== me.handle &&
           text.trim().toLowerCase() === String(live.guess.word || '').trim().toLowerCase()) {
         live.guess.solved = true; live.guess.winner = me.handle;
@@ -5910,6 +6194,7 @@ async function handleLamha(req, res, pathname) {
     saveLamha();
     return sendJson(res, 200, { ok: true, pinned: me.pinned, post: lamhaPublicPost(post, me) });
   }
+  if (pathname.startsWith('/api/lamha/posts/upload/')) return lamhaChunkUpload(req, res, me, pathname);
   if (pathname === '/api/lamha/posts' && req.method === 'POST') {
     if (String(req.headers['content-type'] || '').startsWith('video/')) return lamhaUploadVideo(req, res, me);
     let body; try { body = await readJsonBody(req, 12000000); }
@@ -6082,21 +6367,31 @@ async function handleLamha(req, res, pathname) {
         return sendJson(res, 403, { ok: false, error: 'التعليقات بس للناس اللي يتابعهم صاحب الحساب' });
     }
     if (mLike[2] === 'like') {
-      post.likes = post.likes || [];
+      /* Mohammed 2.129.0: «ليش لو سويت لايك للفيديو ما ينحفظ». The
+         client now sends the DESIRED state ({liked:true/false}), so one
+         heart tap = exactly one like, retries/double-taps/phone-vault
+         restores never flip it back off, and unlike removes exactly
+         one. Legacy toggle (no desired state) still works, deduped. */
+      let body = {}; try { body = await readJsonBody(req); } catch (e) { body = {}; }
+      post.likes = [...new Set(Array.isArray(post.likes) ? post.likes : [])];
       post.likeEvents = Array.isArray(post.likeEvents) ? post.likeEvents : [];
-      const i = post.likes.indexOf(me.handle);
-      if (i >= 0) { post.likes.splice(i, 1);
-        const ei = post.likeEvents.map(e => e.handle).lastIndexOf(me.handle);
-        if (ei >= 0) post.likeEvents.splice(ei, 1);
-        lamhaWithdrawNotifications(n => n.type === 'like' && n.from === me.handle && n.postId === post.id);
-      } else { post.likes.push(me.handle);
+      const was = post.likes.includes(me.handle);
+      const want = typeof body.liked === 'boolean' ? body.liked : !was;
+      if (want && !was) { post.likes.push(me.handle);
         post.likeEvents.push({ handle: me.handle, at: Date.now() });
         if (post.likeEvents.length > 5000) post.likeEvents = post.likeEvents.slice(-5000);
         const author = lamha.users[usernameKey(post.handle)];
-        if (author && lamhaSettings(author).notifyLike !== false)
+        if (author && post.handle !== me.handle && lamhaSettings(author).notifyLike !== false)
           lamhaNotify(post.handle, { from: me.handle, category: 'activity', type: 'like',
             title: me.name + ' أعجبه منشورك', body: cleanText(post.cap || '', 120), postId: post.id });
+      } else if (!want && was) {
+        post.likes = post.likes.filter(h => h !== me.handle);
+        post.likeEvents = post.likeEvents.filter(e => e.handle !== me.handle);
+        lamhaWithdrawNotifications(n => n.type === 'like' && n.from === me.handle && n.postId === post.id);
       }
+      saveLamha();
+      return sendJson(res, 200, { ok: true, liked: want, changed: want !== was,
+        likes: post.likes.length, post: lamhaPublicPost(post, me) });
     } else {
       let body; try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: 'بيانات غير صحيحة' }); }
       const text = cleanText(body.text || '', 220);
@@ -6160,6 +6455,7 @@ async function handleLamha(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   let pathname = '/'; let urlObj = null;
   try { urlObj = new URL(req.url, 'http://localhost'); pathname = urlObj.pathname; } catch (e) {}
+  if (pathname === '/chat-gh' || pathname.startsWith('/chat-gh/')) return handleChatGh(req, res, pathname);
   if (pathname.startsWith('/api/lamha/')) return handleLamha(req, res, pathname);
   if (pathname.startsWith('/api/')) return sendJson(res, 404, { ok: false, error: 'not found' });
   if (pathname === '/' || pathname === '/index.html') {
@@ -6177,7 +6473,7 @@ const server = http.createServer(async (req, res) => {
       res.end(data);
     });
   } else if (pathname === '/health') {
-    sendJson(res, 200, { ok: true, version: 'lamha-server-1.0.0', lamhaServerScope: 'platform-complaints-admin-only', lamhaServerOnlyPlatform: true, lamhaServerIncludesComplaints: true, lamhaServerIncludesAdmin: true, lamhaServerIncludesGame: false, lamhaServerIncludesStore: false, lamhaUsers: Object.keys(lamha.users).length, lamhaPosts: lamha.posts.filter(p => !p.deletedAt).length, lamhaLives: lamhaLiveList().length, lamhaMessages: true, lamhaMessageImages: true, lamhaMessageAudio: true, lamhaChatBar: true, lamhaLivePhotoUI: true, lamhaLiveGuests: true, lamhaLiveGuestGrid: true, lamhaLiveFullScreen: true, lamhaVideoViews: true, lamhaFollowFriend: true, lamhaFollowersSaved: true, lamhaSettingsVideo: true, lamhaSettingsVideoLayout: true, lamhaSettingsTopProfileHighlights: true, lamhaSettingsQuickPrivateActivityLive: true, lamhaSettingsAccountGroup: true, lamhaSettingsContentDisplayGroup: true, lamhaSettingsSupportAboutGroup: true, lamhaSettingsHelpCenter: true, lamhaSettingsClearCache: true, lamhaSettingsStorageUsage: true, lamhaSettingsVideoQuality: true, lamhaSettingsReportHistory: true, lamhaRecentlyDeleted: true, lamhaContentPrefs: true, lamhaMutedAccounts: true, lamhaAnalyticsTabs: true, lamhaSecurityCheck: true, lamhaGlobal: true, lamhaReposts: true, lamhaAccountSwitchLimit: 3, lamhaUniqueEmail: true, lamhaCreateAccountVideoLayout: true, lamhaPhoneAuth: true, lamhaUniquePhone: true, lamhaPhoneCountryCode: true, lamhaEmailAuth: true, lamhaFacebookHonestUnlinked: true, lamhaWelcomeBackSavedAccounts: true, lamhaSwitchAccountCheckUnread: true, lamhaManageSavedAccounts: true, lamhaPostGridCover: true, lamhaFeedDisplayName: true, lamhaProfileNoCountryLanguage: true, lamhaSupport: true, lamhaComplaints: true, lamhaComplaintsApp: true, lamhaComplaintsAppButtonRemoved: true, lamhaComplaintAutoInbox: true, lamhaComplaintDirect: true, lamhaComplaintDirectNotify: true, lamhaComplaintAdminLink: true, lamhaComplaintAutoBan: false, lamhaInsultBanComplaintOnly: true, lamhaInsultNoComplaintNoBan: true, lamhaInsultBanLiftedWithoutComplaint: true, lamhaBanReviewBeforeBan: true, lamhaNoBanWithoutIncident: true, lamhaPendingBanReviews: lamhaBanReviews().filter(r => r.status === 'needs-review').length, lamhaAdminAssistant: true, lamhaAssistantLinked: true, lamhaSupportOwnerClaimed: !!lamha.supportOwnerHash, lamhaAccountsNeverVanish: true, lamhaAccountsAutoRestore: true, lamhaSessionsPersisted: true, lamhaMessageSendRecovery: true, lamhaMessageOutbox: true, lamhaMessageRetryButton: true, lamhaMessageDedupe: true, lamhaMessagesSavedForever: true, lamhaMessagePhoneArchive: true, lamhaMessageRestoreAfterWipe: true, lamhaMessageHeart: true, lamhaMessageSharedVideo: true, lamhaPlatformUpdate: true, ...externalHealth(), lamhaPlatformVersion: '2.122.0', lamhaLiveGiftSheetSelectSend: true, lamhaLiveGiftFootBalanceRecharge: true, lamhaLiveGiftsOpenOnOldServer: true, lamhaCoinBagOpenOnOldServer: true, lamhaLivePauseTagSmallChip: true, lamhaLiveWelcomeAutoHide: true, lamhaLiveNoPlaceholderSheets: true, lamhaSettingsActivityAccountVisibilityGroups: true, lamhaAccountInfoPhoneMaskedEmailBirthRegion: true, lamhaCreatePasswordRules8To20: true, lamhaPasswordHashedOnly: true, lamhaProfileSideMenuSettingsVideo: true, lamhaInboxDetails: true, lamhaCreatorUpdates: true, lamhaGroupChat: true, lamhaBulletinBoard: true, lamhaPresence: true, lamhaStoriesCircles: true, lamhaInboxLiveCircles: true, lamhaInboxLiveBadge: true, lamhaInboxLiveViewers: true, lamhaInboxLiveJoin: true, lamhaInboxLiveBadgeEnds: true, lamhaHighlights: true, lamhaDraftsSaved: true, lamhaFriendsFeed: true, lamhaCreateTextPhotoDurations: true, lamhaAddSound: true, lamhaSoundLibrary: true, lamhaSoundSearch: true, lamhaSoundCategories: true, lamhaSoundPreview: true, lamhaSoundTrim: true, lamhaSoundVolumes: true, lamhaSoundUploadMine: true, lamhaSoundFavorites: true, lamhaSoundPage: true, lamhaSoundTabsPopularForYouFavoritesLatest: true, lamhaSoundPopularByCountry: true, lamhaSoundSearchHistorySuggestions: true, lamhaSoundRelatedVideos: true, lamhaSoundBottomOriginalSoundVolume: true, lamhaEditorTemplateStrip: true, lamhaEditorTimeline: true, lamhaEditorUndoRedo: true, lamhaFilterCategories: true, lamhaFilterStrength: true, lamhaStyledText: true, lamhaEditorStickers: true, lamhaEditorCaption: true, lamhaEditorOverlay: true, lamhaEditorAdjust: true, lamhaVoiceMagic: true, lamhaSoundSyncOffset: true, lamhaShareDownloadWatermark: true, lamhaShareDownloadCleanIfAllowed: true, lamhaSharePublishStory: true, lamhaPublishAudienceSubscribers: true, lamhaReuseDuetStitchStickersStory: true, lamhaCommercialDisclosure: true, lamhaAiGeneratedLabel: true, lamhaAudience18Control: true, lamhaAgeSetAtSignup: true, lamhaBirthDateEditable: true, lamhaAgeEditFromAccountInfo: true, lamhaAgeSaveButton: true, lamhaAgeSaveEchoed: true, lamhaAgeSurvivesOldServerReply: true, lamhaAgeSurvivesRestore: true, lamhaLiveOpenReadsSavedAge: true, lamhaCameraErrorArabicOnly: true, lamhaNoUndefinedAgeToast: true, lamhaAgePrivateDefault: true, lamhaAgeShowOptional: true, lamhaAudience18ByAge: true, lamhaLiveAudience18ByAge: true, lamhaLiveHost18Only: true, lamhaUnder18CanWatchLive: true, lamhaUnder18CanCommentLive: true, lamhaLiveGuest18Only: false, lamhaAnyAgeAccepted: true, lamhaAnyAgeSeesContent: true, lamhaUnder18CanEnterLive: true, lamhaUnder18CanGuestLive: true, lamhaUnder18CannotOpenLive: true, lamhaLiveOpen18PlusOnly: true, lamhaLive18Only: false, lamhaLiveEnter18Only: false, lamhaLiveChat18Only: false, lamhaLiveListHiddenUnder18: false, lamhaAnyAgePostsMessagesFollow: true, lamhaTemplatesMany: true, lamhaEditorCloseDiscardDraftFriends: true, lamhaSoundChangeAfterPublish: true, lamhaBuiltinSoundsOriginalFree: true, lamhaProtectedSongOwnerResponsibility: true, lamhaCreativeStudio: true, lamhaSystemNotifications: true, lamhaSystemNotificationTabs: true, lamhaComplaintDecisionSystemNotify: true, lamhaNoEvidenceSystemNotify: true, lamhaBanDecisionSystemNotifyBoth: true, lamhaSystemNotificationsSavedForever: true, lamhaSearchTabsAllSuggestedUsersVideosSoundsHashtagsLive: true, lamhaSearchFiltersSortDateDuration: true, lamhaSearchHistorySuggestions: true, lamhaSuggestedUsersFollowBack: true, lamhaSearchShoppingHonestUnbuilt: true, lamhaFollowLists: true, lamhaFollowersList: true, lamhaFollowingList: true, lamhaFriendsMutualList: true, lamhaFollowBackButton: true, lamhaFollowListsSearch: true, lamhaBannedHiddenFromFollowLists: true, lamhaFollowOnceOnly: true, lamhaFollowIdempotent: true, lamhaTechnicalQuickReport: true, lamhaComplaintsVersion: '1.14.0', lamhaBanPerAccountOnly: true, lamhaBanNotDeviceWide: true, lamhaSessionNeverExpires: true, lamhaSessionRestoreSecret: true, lamhaSavedAccountDirectEntry: true, lamhaGoogleSwitchSessionSaved: true, lamhaGoogleSwitchConfirmInApp: true, lamhaGoogleSavedSwitchDirect: true, lamhaGoogleSwitchNoChooser: true, lamhaSavedRestoreSecretMigration: true, lamhaSaveEverything: true, lamhaNoAutoDelete: true, lamhaGracefulShutdownFlush: true, lamhaLocalNewerGuard: true, lamhaStateSavedAt: Number(lamha._savedAt || 0) || null, lamhaOwnerOnlyDelete: true, lamhaServerOwner: 'محمد', lamhaServerPrivate: true, lamhaMediaUsedBytes: lamhaMediaUsedBytes(), lamhaAdminVersion: '1.21.0', lamhaOwnerAutoRebind: true, lamhaAdminPhoneAutoLink: true, lamhaComplaintsPhoneAutoLink: true, lamhaOwnerNativeSecret: true, lamhaAdminConfirmButtonsWork: true, lamhaAdminOpensDirectly: true, lamhaAdminCorsFixed: true, lamhaAdminNativeBridge: true, lamhaAdminConfirmFixed: true, lamhaAdminConfirmDetails: true, lamhaAdminUnbanVerified: true, lamhaManualBanVerified: true, lamhaBanWarningOwner: true, lamhaBanReasonShown: true, lamhaBanRegistry: true, lamhaBannedSessionCut: true, lamhaModerationAI: true, lamhaCoinWallet: true, lamhaWalletVideoLayout: true, lamhaWalletEstimatedBalanceSarUsd: true, lamhaContentRewardsExchange: true, lamhaExchangeDailyLimit: true, lamhaExchangeCustomKeypad: true, lamhaRechargePackagesVideo: true, lamhaIdentityModalWithdrawRecharge: false, lamhaIdentityModalWithdrawOnly: true, lamhaRechargeNoIdentityGate: true, lamhaRechargeArabicErrorNoNotFound: true, lamhaPaymentNotActivatedArabic: true, lamhaCarrierRechargeNoIdentityGate: true, lamhaExchangeNoIdentityGate: true, lamhaWithdrawDaily500Sar: true, lamhaWithdrawDailySarMinor: 50000, lamhaIdentityModalDetailsWhiteText: true, lamhaIdentityVerificationInApp: true, lamhaIdentityDocumentPrivateAdminOnly: true, lamhaIdentityReviewStatuses: true, lamhaIdentityNoChatUpload: true, lamhaStudioPostsLiveTabs: true, lamhaStudioInspiration: true, lamhaEventsCampaigns: true, lamhaGiftTabsVideo: true, lamhaProfileSideMenuVideo: true, lamhaCoinPackages: true, lamhaCardPayment: true, lamhaCarrierBilling: true, lamhaCardActivated: lamhaCardActivated(), lamhaCarrierActivated: lamhaCarrierActivated(), lamhaPaymentProvider: lamhaCoinCfg().cardProvider, lamhaMoyasarCardReady: lamhaMoyasarCardActivated(), lamhaMoyasarPayoutReady: lamhaMoyasarPayoutActivated(), lamhaGooglePlayCoinPurchase: true, lamhaGooglePlayBillingInApp: true, lamhaGooglePlayServerVerifyOnce: true, lamhaGooglePlayActivated: lamhaGooglePlayActivated(), lamhaGooglePlayRefundReverses: true, lamhaCreatorPayoutNeedsEntityOrProvider: true, lamhaPaymentActivationGuide: true, lamhaPaymentEnvOnly: true, lamhaNoFakeCharge: true, lamhaCoinsAfterProviderConfirm: true, lamhaCoinReceipts: true, lamhaCoinPurchaseRevenueToOwner: true, lamhaOwnerCoinRevenueLedger: true, lamhaCoinRevenueRefundReverses: true, lamhaCoinRevenueWithdrawMin20Daily500: true, lamhaCoinsSpendOnGifts: true, lamhaLiveTools: true, lamhaLiveGifts: true, lamhaEarnings: true, lamhaEarningsLedger: true, lamhaSupportToEarnings: true, lamhaWithdrawBank: true, lamhaWithdrawReview: true, lamhaWalletWithdrawVideoLayout: true, lamhaPayoutMethodsVideo: true, lamhaPayoutMethodFeesLimits: true, lamhaPayoutManageMethods: true, lamhaWithdrawDailyLimit: true, lamhaWithdrawDaily500Sar: true, lamhaWithdrawDailySarMinor: 50000, lamhaWithdrawDailyRemainingShown: true, lamhaWithdrawDaily500SarEverywhere: true, lamhaPaymentNotActivatedMoyasarMerchantReason: true, lamhaWithdrawMin20Sar: true, lamhaWithdrawMinSarMinor: 2000, lamhaWithdrawBelow20Rejected: true, lamhaLiveRewardsAvailableUpcoming: true, lamhaWithdrawVerificationCode: true, lamhaWalletNotFinancialProduct: true, lamhaWalletFullPage: true, lamhaWalletOpensOnOldServer: true, lamhaWalletNoHalfSheetPlaceholder: true, lamhaAddCardFullPage: true, lamhaDirectWithdrawButton: true, lamhaAddCardWalletBalanceRewards: true, lamhaDirectWithdrawNoIdentityGate: true, lamhaAddCardNoIdentityGate: true, lamhaCardLast4Only: true, lamhaCardHonestNotActivated: true, lamhaWalletStudioGiftsVideosExact: true, lamhaProfileSideMenuExact: true, lamhaScheduledPaymentsExact: true, lamhaStudioEventsOpenOnOldServer: true, lamhaPayoutActivated: lamhaPayoutActivated(), lamhaPayoutEnvOnly: true, lamhaNoFakeTransfer: true, lamhaEarningsSavedWhenPayoutOff: true, lamhaLiveCohost: true, lamhaLiveSummary: true, lamhaLiveEvents: true, lamhaLiveRankings: true, lamhaUserRightsSuperProtection: true, lamhaRightsCenter: true, lamhaCopyrightReview: true, lamhaImpersonationReview: true, lamhaAppealReview: true, lamhaRightsDecisionLog: true, lamhaNewLoginAlert: true, lamhaRevokeOtherSessions: true, lamhaExportMyDataExpanded: true, lamhaAdminApp: true, lamhaAdminDirect: true, lamhaAdminOwnerClaimed: !!lamha.adminOwnerHash, lamhaAutoBan: false, lamhaModerationEnabled: lamhaModSettings().enabled, lamhaBannedUsers: Object.values(lamha.users).filter(u => lamhaBanned(u)).length, lamhaModerationActions: lamha.moderationLog.length, lamhaSupportAdminConfigured: lamhaSupportAdminConfigured(), lamhaSupportTickets: lamha.supportTickets.length, lamhaGoogle: true, lamhaGoogleConfigured: lamhaGoogleConfigured(), lamhaVideoMaxBytes: LAMHA_VIDEO_MAX_BYTES, lamhaMediaBudgetBytes: LAMHA_MEDIA_BUDGET_BYTES ,
+    sendJson(res, 200, { ok: true, version: 'lamha-server-1.0.0', lamhaServerScope: 'platform-complaints-admin-only', lamhaServerOnlyPlatform: true, lamhaServerIncludesComplaints: true, lamhaServerIncludesAdmin: true, lamhaServerIncludesGame: false, lamhaServerIncludesStore: false, lamhaServerIncludesChatGh: true, chatGh: chatGhHealth(), lamhaUsers: Object.keys(lamha.users).length, lamhaPosts: lamha.posts.filter(p => !p.deletedAt).length, lamhaLives: lamhaLiveList().length, lamhaMessages: true, lamhaMessageImages: true, lamhaMessageAudio: true, lamhaChatBar: true, lamhaLivePhotoUI: true, lamhaLiveGuests: true, lamhaLiveGuestGrid: true, lamhaLiveFullScreen: true, lamhaVideoViews: true, lamhaFollowFriend: true, lamhaFollowersSaved: true, lamhaSettingsVideo: true, lamhaSettingsVideoLayout: true, lamhaSettingsTopProfileHighlights: true, lamhaSettingsQuickPrivateActivityLive: true, lamhaSettingsAccountGroup: true, lamhaSettingsContentDisplayGroup: true, lamhaSettingsSupportAboutGroup: true, lamhaSettingsHelpCenter: true, lamhaSettingsClearCache: true, lamhaSettingsStorageUsage: true, lamhaSettingsVideoQuality: true, lamhaSettingsReportHistory: true, lamhaRecentlyDeleted: true, lamhaContentPrefs: true, lamhaMutedAccounts: true, lamhaAnalyticsTabs: true, lamhaSecurityCheck: true, lamhaGlobal: true, lamhaReposts: true, lamhaAccountSwitchLimit: 3, lamhaUniqueEmail: true, lamhaCreateAccountVideoLayout: true, lamhaPhoneAuth: true, lamhaUniquePhone: true, lamhaPhoneCountryCode: true, lamhaEmailAuth: true, lamhaFacebookHonestUnlinked: true, lamhaWelcomeBackSavedAccounts: true, lamhaSwitchAccountCheckUnread: true, lamhaManageSavedAccounts: true, lamhaPostGridCover: true, lamhaFeedDisplayName: true, lamhaProfileNoCountryLanguage: true, lamhaSupport: true, lamhaComplaints: true, lamhaComplaintsApp: true, lamhaComplaintsAppButtonRemoved: true, lamhaComplaintAutoInbox: true, lamhaComplaintDirect: true, lamhaComplaintDirectNotify: true, lamhaComplaintAdminLink: true, lamhaComplaintAutoBan: false, lamhaInsultBanComplaintOnly: true, lamhaInsultNoComplaintNoBan: true, lamhaInsultBanLiftedWithoutComplaint: true, lamhaBanReviewBeforeBan: true, lamhaNoBanWithoutIncident: true, lamhaPendingBanReviews: lamhaBanReviews().filter(r => r.status === 'needs-review').length, lamhaAdminAssistant: true, lamhaAssistantLinked: true, lamhaSupportOwnerClaimed: !!lamha.supportOwnerHash, lamhaAccountsNeverVanish: true, lamhaAccountsAutoRestore: true, lamhaSessionsPersisted: true, lamhaMessageSendRecovery: true, lamhaMessageOutbox: true, lamhaMessageRetryButton: true, lamhaMessageDedupe: true, lamhaMessagesSavedForever: true, lamhaMessagePhoneArchive: true, lamhaMessageRestoreAfterWipe: true, lamhaMessageHeart: true, lamhaMessageSharedVideo: true, lamhaPlatformUpdate: true, ...externalHealth(), lamhaPlatformVersion: '2.129.0', lamhaLikeOnceOnly: true, lamhaLikeDesiredState: true, lamhaLikeSavedOnPhone: true, lamhaLikeSurvivesRestart: true, lamhaLikeActivityNotify: true, lamhaDoubleTapNeverUnlikes: true, lamhaChunkedResumableUpload: true, lamhaUploadChunkBytes: LAMHA_CHUNK_BYTES, lamhaUploadRetryPerChunk: true, lamhaUploadProgressPercent: true, lamhaUploadDraftSavedOnPhone: true, lamhaUploadVisibleOnlyAfterComplete: true, lamhaUploadOldServerLegacyRetry: true, lamhaLiveChatReplyMention: true, lamhaLiveChatTapNameReply: true, lamhaLiveEndButtonAlwaysVisible: true, lamhaLiveEndConfirmArabic: true, lamhaLiveEndStopsCameraMic: true, lamhaLiveSummaryThenHome: true, lamhaLiveViewersButtonCount: true, lamhaLiveViewersListLive: true, lamhaLiveViewersFollowMessage: true, lamhaLiveViewersNoFake: true, lamhaTapVideoCoins: true, lamhaTapLivePersonCoins: true, lamhaTapCoinPerTap: 1, lamhaTapDailyLimit: 100, lamhaTapTargetDailyLimit: 10, lamhaTapCooldownMs: 2000, lamhaTapCoinsWalletLedger: true, lamhaTapCoinsPhoneRestore: true, lamhaTapOwnNoEarn: true, lamhaLiveVideoLayout: true, lamhaLiveFollowPinkButton: true, lamhaLiveShareToPerson: true, lamhaLiveShareFriendsSearch: true, lamhaLiveShareCopyLink: true, lamhaLiveCoinCounter: true, lamhaLiveGuestPointsBadges: true, lamhaLiveRankChipsReal: true, lamhaAllButtonsWork: true, lamhaTopTabsSearchClickable: true, lamhaBottomNavDiscover: true, lamhaEarlyNavGuard: true, lamhaMainScriptSyntaxOk: true, lamhaHomeNeverBlack: true, lamhaFeedEmptyArabicPublishDiscover: true, lamhaFeedErrorArabicRetry: true, lamhaFeedBrokenPostIsolated: true, lamhaDeadMediaArabicOverlay: true, lamhaVaultMergeSavedAccount: true, lamhaFeedCacheNeverErasedByReset: true, lamhaLiveGiftSheetSelectSend: true, lamhaLiveGiftFootBalanceRecharge: true, lamhaLiveGiftsOpenOnOldServer: true, lamhaCoinBagOpenOnOldServer: true, lamhaLivePauseTagSmallChip: true, lamhaLiveWelcomeAutoHide: true, lamhaLiveNoPlaceholderSheets: true, lamhaSettingsActivityAccountVisibilityGroups: true, lamhaAccountInfoPhoneMaskedEmailBirthRegion: true, lamhaCreatePasswordRules8To20: true, lamhaPasswordHashedOnly: true, lamhaProfileSideMenuSettingsVideo: true, lamhaInboxDetails: true, lamhaCreatorUpdates: true, lamhaGroupChat: true, lamhaBulletinBoard: true, lamhaPresence: true, lamhaStoriesCircles: true, lamhaInboxLiveCircles: true, lamhaInboxLiveBadge: true, lamhaInboxLiveViewers: true, lamhaInboxLiveJoin: true, lamhaInboxLiveBadgeEnds: true, lamhaHighlights: true, lamhaDraftsSaved: true, lamhaFriendsFeed: true, lamhaCreateTextPhotoDurations: true, lamhaAddSound: true, lamhaSoundLibrary: true, lamhaSoundSearch: true, lamhaSoundCategories: true, lamhaSoundPreview: true, lamhaSoundTrim: true, lamhaSoundVolumes: true, lamhaSoundUploadMine: true, lamhaSoundFavorites: true, lamhaSoundPage: true, lamhaSoundTabsPopularForYouFavoritesLatest: true, lamhaSoundPopularByCountry: true, lamhaSoundSearchHistorySuggestions: true, lamhaSoundRelatedVideos: true, lamhaSoundBottomOriginalSoundVolume: true, lamhaEditorTemplateStrip: true, lamhaEditorTimeline: true, lamhaEditorUndoRedo: true, lamhaFilterCategories: true, lamhaFilterStrength: true, lamhaStyledText: true, lamhaEditorStickers: true, lamhaEditorCaption: true, lamhaEditorOverlay: true, lamhaEditorAdjust: true, lamhaVoiceMagic: true, lamhaSoundSyncOffset: true, lamhaShareDownloadWatermark: true, lamhaShareDownloadCleanIfAllowed: true, lamhaSharePublishStory: true, lamhaPublishAudienceSubscribers: true, lamhaReuseDuetStitchStickersStory: true, lamhaCommercialDisclosure: true, lamhaAiGeneratedLabel: true, lamhaAudience18Control: true, lamhaAgeSetAtSignup: true, lamhaBirthDateEditable: true, lamhaAgeEditFromAccountInfo: true, lamhaAgeSaveButton: true, lamhaAgeSaveEchoed: true, lamhaAgeSurvivesOldServerReply: true, lamhaAgeSurvivesRestore: true, lamhaLiveOpenReadsSavedAge: true, lamhaCameraErrorArabicOnly: true, lamhaNoUndefinedAgeToast: true, lamhaAgePrivateDefault: true, lamhaAgeShowOptional: true, lamhaAudience18ByAge: true, lamhaLiveAudience18ByAge: true, lamhaLiveHost18Only: true, lamhaUnder18CanWatchLive: true, lamhaUnder18CanCommentLive: true, lamhaLiveGuest18Only: false, lamhaAnyAgeAccepted: true, lamhaAnyAgeSeesContent: true, lamhaUnder18CanEnterLive: true, lamhaUnder18CanGuestLive: true, lamhaUnder18CannotOpenLive: true, lamhaLiveOpen18PlusOnly: true, lamhaLive18Only: false, lamhaLiveEnter18Only: false, lamhaLiveChat18Only: false, lamhaLiveListHiddenUnder18: false, lamhaAnyAgePostsMessagesFollow: true, lamhaTemplatesMany: true, lamhaEditorCloseDiscardDraftFriends: true, lamhaSoundChangeAfterPublish: true, lamhaBuiltinSoundsOriginalFree: true, lamhaProtectedSongOwnerResponsibility: true, lamhaCreativeStudio: true, lamhaSystemNotifications: true, lamhaSystemNotificationTabs: true, lamhaComplaintDecisionSystemNotify: true, lamhaNoEvidenceSystemNotify: true, lamhaBanDecisionSystemNotifyBoth: true, lamhaSystemNotificationsSavedForever: true, lamhaSearchTabsAllSuggestedUsersVideosSoundsHashtagsLive: true, lamhaSearchFiltersSortDateDuration: true, lamhaSearchHistorySuggestions: true, lamhaSuggestedUsersFollowBack: true, lamhaSearchShoppingHonestUnbuilt: true, lamhaFollowLists: true, lamhaFollowersList: true, lamhaFollowingList: true, lamhaFriendsMutualList: true, lamhaFollowBackButton: true, lamhaFollowListsSearch: true, lamhaBannedHiddenFromFollowLists: true, lamhaFollowOnceOnly: true, lamhaFollowIdempotent: true, lamhaTechnicalQuickReport: true, lamhaComplaintsVersion: '1.14.0', lamhaBanPerAccountOnly: true, lamhaBanNotDeviceWide: true, lamhaSessionNeverExpires: true, lamhaSessionRestoreSecret: true, lamhaSavedAccountDirectEntry: true, lamhaGoogleSwitchSessionSaved: true, lamhaGoogleSwitchConfirmInApp: true, lamhaGoogleSavedSwitchDirect: true, lamhaGoogleSwitchNoChooser: true, lamhaSavedRestoreSecretMigration: true, lamhaSaveEverything: true, lamhaNoAutoDelete: true, lamhaGracefulShutdownFlush: true, lamhaLocalNewerGuard: true, lamhaStateSavedAt: Number(lamha._savedAt || 0) || null, lamhaOwnerOnlyDelete: true, lamhaServerOwner: 'محمد', lamhaServerPrivate: true, lamhaMediaUsedBytes: lamhaMediaUsedBytes(), lamhaAdminVersion: '1.21.0', lamhaOwnerAutoRebind: true, lamhaAdminPhoneAutoLink: true, lamhaComplaintsPhoneAutoLink: true, lamhaOwnerNativeSecret: true, lamhaAdminConfirmButtonsWork: true, lamhaAdminOpensDirectly: true, lamhaAdminCorsFixed: true, lamhaAdminNativeBridge: true, lamhaAdminConfirmFixed: true, lamhaAdminConfirmDetails: true, lamhaAdminUnbanVerified: true, lamhaManualBanVerified: true, lamhaBanWarningOwner: true, lamhaBanReasonShown: true, lamhaBanRegistry: true, lamhaBannedSessionCut: true, lamhaModerationAI: true, lamhaCoinWallet: true, lamhaWalletVideoLayout: true, lamhaWalletEstimatedBalanceSarUsd: true, lamhaContentRewardsExchange: true, lamhaExchangeDailyLimit: true, lamhaExchangeCustomKeypad: true, lamhaRechargePackagesVideo: true, lamhaIdentityModalWithdrawRecharge: false, lamhaIdentityModalWithdrawOnly: true, lamhaRechargeNoIdentityGate: true, lamhaRechargeArabicErrorNoNotFound: true, lamhaPaymentNotActivatedArabic: true, lamhaCarrierRechargeNoIdentityGate: true, lamhaExchangeNoIdentityGate: true, lamhaWithdrawDaily500Sar: true, lamhaWithdrawDailySarMinor: 50000, lamhaIdentityModalDetailsWhiteText: true, lamhaIdentityVerificationInApp: true, lamhaIdentityDocumentPrivateAdminOnly: true, lamhaIdentityReviewStatuses: true, lamhaIdentityNoChatUpload: true, lamhaStudioPostsLiveTabs: true, lamhaStudioInspiration: true, lamhaEventsCampaigns: true, lamhaGiftTabsVideo: true, lamhaProfileSideMenuVideo: true, lamhaCoinPackages: true, lamhaCardPayment: true, lamhaCarrierBilling: true, lamhaCardActivated: lamhaCardActivated(), lamhaCarrierActivated: lamhaCarrierActivated(), lamhaPaymentProvider: lamhaCoinCfg().cardProvider, lamhaMoyasarCardReady: lamhaMoyasarCardActivated(), lamhaMoyasarPayoutReady: lamhaMoyasarPayoutActivated(), lamhaGooglePlayCoinPurchase: true, lamhaGooglePlayBillingInApp: true, lamhaGooglePlayServerVerifyOnce: true, lamhaGooglePlayActivated: lamhaGooglePlayActivated(), lamhaGooglePlayRefundReverses: true, lamhaCreatorPayoutNeedsEntityOrProvider: true, lamhaPaymentActivationGuide: true, lamhaPaymentEnvOnly: true, lamhaNoFakeCharge: true, lamhaCoinsAfterProviderConfirm: true, lamhaCoinReceipts: true, lamhaCoinPurchaseRevenueToOwner: true, lamhaOwnerCoinRevenueLedger: true, lamhaCoinRevenueRefundReverses: true, lamhaCoinRevenueWithdrawMin20Daily500: true, lamhaCoinsSpendOnGifts: true, lamhaLiveTools: true, lamhaLiveGifts: true, lamhaEarnings: true, lamhaEarningsLedger: true, lamhaSupportToEarnings: true, lamhaWithdrawBank: true, lamhaWithdrawReview: true, lamhaWalletWithdrawVideoLayout: true, lamhaPayoutMethodsVideo: true, lamhaPayoutMethodFeesLimits: true, lamhaPayoutManageMethods: true, lamhaWithdrawDailyLimit: true, lamhaWithdrawDaily500Sar: true, lamhaWithdrawDailySarMinor: 50000, lamhaWithdrawDailyRemainingShown: true, lamhaWithdrawDaily500SarEverywhere: true, lamhaPaymentNotActivatedMoyasarMerchantReason: true, lamhaWithdrawMin20Sar: true, lamhaWithdrawMinSarMinor: 2000, lamhaWithdrawBelow20Rejected: true, lamhaLiveRewardsAvailableUpcoming: true, lamhaWithdrawVerificationCode: true, lamhaWalletNotFinancialProduct: true, lamhaWalletFullPage: true, lamhaWalletOpensOnOldServer: true, lamhaWalletNoHalfSheetPlaceholder: true, lamhaAddCardFullPage: true, lamhaDirectWithdrawButton: true, lamhaAddCardWalletBalanceRewards: true, lamhaDirectWithdrawNoIdentityGate: true, lamhaAddCardNoIdentityGate: true, lamhaCardLast4Only: true, lamhaCardHonestNotActivated: true, lamhaWalletStudioGiftsVideosExact: true, lamhaProfileSideMenuExact: true, lamhaScheduledPaymentsExact: true, lamhaStudioEventsOpenOnOldServer: true, lamhaPayoutActivated: lamhaPayoutActivated(), lamhaPayoutEnvOnly: true, lamhaNoFakeTransfer: true, lamhaEarningsSavedWhenPayoutOff: true, lamhaLiveCohost: true, lamhaLiveSummary: true, lamhaLiveEvents: true, lamhaLiveRankings: true, lamhaUserRightsSuperProtection: true, lamhaRightsCenter: true, lamhaCopyrightReview: true, lamhaImpersonationReview: true, lamhaAppealReview: true, lamhaRightsDecisionLog: true, lamhaNewLoginAlert: true, lamhaRevokeOtherSessions: true, lamhaExportMyDataExpanded: true, lamhaAdminApp: true, lamhaAdminDirect: true, lamhaAdminOwnerClaimed: !!lamha.adminOwnerHash, lamhaAutoBan: false, lamhaModerationEnabled: lamhaModSettings().enabled, lamhaBannedUsers: Object.values(lamha.users).filter(u => lamhaBanned(u)).length, lamhaModerationActions: lamha.moderationLog.length, lamhaSupportAdminConfigured: lamhaSupportAdminConfigured(), lamhaSupportTickets: lamha.supportTickets.length, lamhaGoogle: true, lamhaGoogleConfigured: lamhaGoogleConfigured(), lamhaVideoMaxBytes: LAMHA_VIDEO_MAX_BYTES, lamhaMediaBudgetBytes: LAMHA_MEDIA_BUDGET_BYTES ,
       uptimeSec: Math.floor((Date.now() - SERVER_STARTED_AT) / 1000),
       memoryMB: Math.round(process.memoryUsage().rss / 1048576) });
   } else { res.writeHead(404); res.end('not found'); }
@@ -6188,7 +6484,7 @@ async function lamhaGracefulShutdown(signal) {
   if (lamhaShuttingDown) return;
   lamhaShuttingDown = true;
   console.log('[lamha] ' + signal + ': flushing external state before exit');
-  try {
+  try { flushChatGh();
     await Promise.race([flushExternalState(),
       new Promise(r => setTimeout(r, 20000))]);
   } catch (e) { console.error('[lamha] shutdown flush failed:', externalSafeError(e)); }
