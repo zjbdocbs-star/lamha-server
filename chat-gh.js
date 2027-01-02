@@ -6,8 +6,8 @@
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const DATA_FILE=process.env.CHAT_GH_DATA_FILE||path.join(__dirname,'chat-gh-data.json');
-const VERSION='2.2.0',MAX_BODY=5*1024*1024,MAX_MEDIA=3_400_000,STATUS_TTL=864e5;
-let db={users:[],sessions:[],messages:[],groups:[],statuses:[],communities:[],channels:[],channelPosts:[],events:[],broadcasts:[],calls:[],signals:[],scheduledCalls:[],otp:[],otpTickets:[]};
+const VERSION='2.3.0',MAX_BODY=5*1024*1024,MAX_MEDIA=3_400_000,STATUS_TTL=864e5;
+let db={users:[],sessions:[],messages:[],groups:[],statuses:[],communities:[],channels:[],channelPosts:[],events:[],broadcasts:[],calls:[],signals:[],scheduledCalls:[],};
 try{if(fs.existsSync(DATA_FILE))db=Object.assign(db,JSON.parse(fs.readFileSync(DATA_FILE,'utf8')))}catch(e){console.error(e.message)}
 for(const k of Object.keys(db))if(!Array.isArray(db[k]))db[k]=[];
 let timer=null;
@@ -41,43 +41,14 @@ function session(u,device){const token=crypto.randomBytes(32).toString('hex');
 function handle(name){let base=String(name||'user').trim().toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,16)||'user',h=base,n=0;
  while(db.users.some(u=>u.handle===h))h=base+(++n);return h}
 
-// ===== رمز SMS: لا حساب ولا دخول إلا بعد تحقق الرمز على الخادم =====
-// المزود من متغيرات البيئة فقط، لا أسرار في الكود. المزود التجريبي test
-// يعمل فقط عندما NODE_ENV=test (اختبار محلي)، ولا يُفعّل في الإنتاج أبدًا.
-const SMS={provider:(process.env.SMS_PROVIDER||'').toLowerCase(),
- from:process.env.SMS_FROM||'',apiKey:process.env.SMS_API_KEY||'',
- apiSecret:process.env.SMS_API_SECRET||'',accountSid:process.env.SMS_ACCOUNT_SID||'',
- webhookUrl:process.env.SMS_WEBHOOK_URL||'',webhookToken:process.env.SMS_WEBHOOK_TOKEN||'',
- testOutbox:process.env.SMS_TEST_OUTBOX||''};
-function smsConfigured(){
- if(SMS.provider==='test')return process.env.NODE_ENV==='test'&&!!SMS.testOutbox;
- if(SMS.provider==='twilio')return !!(SMS.accountSid&&SMS.apiSecret&&SMS.from);
- if(SMS.provider==='vonage')return !!(SMS.apiKey&&SMS.apiSecret&&SMS.from);
- if(SMS.provider==='webhook')return !!SMS.webhookUrl;
- return false}
-async function sendSms(phone,text){
- if(SMS.provider==='test'){if(process.env.NODE_ENV!=='test')throw new Error('sms_not_configured');
-  fs.appendFileSync(SMS.testOutbox,JSON.stringify({phone,text,at:now()})+'\n');return}
- if(SMS.provider==='twilio'){
-  const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${SMS.accountSid}/Messages.json`,
-   {method:'POST',headers:{Authorization:'Basic '+Buffer.from(SMS.accountSid+':'+SMS.apiSecret).toString('base64'),
-    'Content-Type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams({To:phone,From:SMS.from,Body:text})});
-  if(!r.ok)throw new Error('sms_send_failed');return}
- if(SMS.provider==='vonage'){
-  const r=await fetch('https://rest.nexmo.com/sms/json',{method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({api_key:SMS.apiKey,api_secret:SMS.apiSecret,from:SMS.from,to:phone.replace(/^\+/,''),text})});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok||!(d.messages&&d.messages[0]&&d.messages[0].status==='0'))throw new Error('sms_send_failed');return}
- if(SMS.provider==='webhook'){
-  const r=await fetch(SMS.webhookUrl,{method:'POST',
-   headers:{'Content-Type':'application/json',...(SMS.webhookToken?{Authorization:'Bearer '+SMS.webhookToken}:{})},
-   body:JSON.stringify({to:phone,text})});
-  if(!r.ok)throw new Error('sms_send_failed');return}
- throw new Error('sms_not_configured')}
-const OTP_TTL=5*60*1000,OTP_RESEND=60*1000,OTP_MAX_ATTEMPTS=5,OTP_MAX_SENDS=5,OTP_WINDOW=3600*1000;
-const otpHash=(code,salt)=>crypto.createHmac('sha256',salt).update(String(code)).digest('hex');
+// ===== الدخول برقم الجوال + رمز سري يختاره صاحب الحساب =====
+// الرمز السري مجزّأ بـ scrypt مع ملح لكل حساب، ولا يظهر لأحد ولا يُرجع في أي رد.
+function setSecret(u,secret){u.secretSalt=crypto.randomBytes(16).toString('hex');
+ u.secretHash=hash(String(secret),u.secretSalt)}
+function checkSecret(u,secret){if(!u||!u.secretHash||!u.secretSalt)return false;
+ const a=Buffer.from(hash(String(secret||''),u.secretSalt)),b=Buffer.from(u.secretHash);
+ return a.length===b.length&&crypto.timingSafeEqual(a,b)}
+function validSecret(secret){const v=String(secret||'');return v.length>=4&&v.length<=64}
 function normPhone(ccIn,phoneIn){const cc=String(ccIn||'').replace(/[^\d+]/g,'');
  let phone=String(phoneIn||'').trim();
  phone=phone.startsWith('+')?'+'+phone.replace(/\D/g,''):cc+phone.replace(/\D/g,'').replace(/^0+/,'');
@@ -102,68 +73,36 @@ function makeMsg(me,conv,b){const kind=KINDS.includes(b.kind)?b.kind:'text',text
  const m={id:id(),conv,from:me.id,kind,text,media:['image','audio','document'].includes(kind)?media:'',meta,at:now(),readBy:[me.id],votes:{},expiresAt:ttl?now()+ttl*1000:0};
  db.messages.push(m);save();return m}
 
-function chatGhHealth(){return{app:'whatsapp-gh',version:VERSION,path:'/chat-gh',auth:'sms-code',
- smsVerification:smsConfigured(),smsProvider:smsConfigured()?SMS.provider:null,
+function chatGhHealth(){return{app:'whatsapp-gh',version:VERSION,path:'/chat-gh',auth:'phone-secret',
  users:db.users.length,messages:db.messages.length}}
 async function handleChatGh(req,res,pathname){const url=new URL(req.url,'http://x');
  let p=pathname;if(p.startsWith('/chat-gh'))p=p.slice('/chat-gh'.length)||'/';
  if(req.method==='OPTIONS')return send(res,200,{ok:true});
  try{
   if(p==='/health')return send(res,200,{ok:true,app:'mohammed-chat',version:VERSION,scope:'messaging-only',
-   includesLamha:true,hostedOn:'lamha-server',includesGame:false,includesStore:false,auth:'sms-code',smsVerification:smsConfigured(),smsProvider:smsConfigured()?SMS.provider:null,
+   includesLamha:true,hostedOn:'lamha-server',includesGame:false,includesStore:false,auth:'phone-secret',
    calls:'webrtc-stun-only-no-turn',users:db.users.length,messages:db.messages.length});
   if(p==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
    return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>دردشة محمد</title><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>دردشة محمد</h1><p>خادم المراسلة شغال. افتح التطبيق وسجّل برقم جوالك.</p></body></html>')}
-  if((p==='/api/register'||p==='/api/login')&&req.method==='POST')
-   return send(res,410,{error:'الدخول بكلمة المرور أُلغي؛ الحساب والدخول بس بعد رمز SMS'});
-  if(p==='/api/auth/sms/request'&&req.method==='POST'){const b=await body(req);
+  if((p==='/api/register'||p==='/api/auth/register')&&req.method==='POST'){const b=await body(req);
+   const name=String(b.name||'').trim(),secret=String(b.secret||b.password||'');
    const{cc,phone}=normPhone(b.countryCode,b.phone);
-   if(!/^\+\d{7,15}$/.test(phone))return send(res,400,{error:'اكتب رقم جوال صحيحًا مع مفتاح الدولة'});
-   if(!smsConfigured())return send(res,503,{error:'إرسال SMS لسا غير مفعّل حتى يُربط مزود رسائل؛ ما انفتح حساب وما أُرسل رمز وهمي',smsNotConfigured:true});
-   db.otp=(db.otp||[]).filter(o=>now()-o.windowStart<OTP_WINDOW);
-   let o=db.otp.find(x=>x.phone===phone);
-   if(o&&now()-o.sentAt<OTP_RESEND)return send(res,429,{error:'انتظر قبل إعادة إرسال الرمز',resendIn:Math.ceil((OTP_RESEND-(now()-o.sentAt))/1000)});
-   if(o&&o.sends>=OTP_MAX_SENDS)return send(res,429,{error:'أُرسل الرمز مرات كثيرة لهذا الرقم، جرّب بعد ساعة'});
-   const code=String(crypto.randomInt(0,1000000)).padStart(6,'0'),salt=crypto.randomBytes(16).toString('hex');
-   const rec={phone,countryCode:cc,hash:otpHash(code,salt),salt,expiresAt:now()+OTP_TTL,attempts:0,
-    sentAt:now(),sends:(o?o.sends:0)+1,windowStart:o?o.windowStart:now()};
-   db.otp=db.otp.filter(x=>x.phone!==phone);db.otp.push(rec);save();
-   try{await sendSms(phone,`رمز وتساب GH: ${code}\nلا تشاركه مع أحد. ينتهي بعد 5 دقائق.`)}
-   catch(e){db.otp=db.otp.filter(x=>x!==rec);save();
-    return send(res,502,{error:'ما قدرنا نرسل رسالة SMS الآن، جرّب بعد شوي'})}
-   return send(res,200,{ok:true,phone,existing:db.users.some(u=>u.phone===phone),
-    expiresIn:OTP_TTL/1000,resendIn:OTP_RESEND/1000})}
-  if(p==='/api/auth/sms/verify'&&req.method==='POST'){const b=await body(req);
-   const{cc,phone}=normPhone(b.countryCode,b.phone),code=String(b.code||'').replace(/\D/g,'');
-   const o=(db.otp||[]).find(x=>x.phone===phone);
-   if(!o||now()>o.expiresAt){db.otp=(db.otp||[]).filter(x=>x.phone!==phone);save();
-    return send(res,401,{error:'الرمز انتهى أو ما طُلب رمز لهذا الرقم، اطلب رمزًا جديدًا'})}
-   if(o.attempts>=OTP_MAX_ATTEMPTS){db.otp=db.otp.filter(x=>x.phone!==phone);save();
-    return send(res,429,{error:'محاولات كثيرة غلط، اطلب رمزًا جديدًا'})}
-   const okCode=code.length===6&&crypto.timingSafeEqual(Buffer.from(otpHash(code,o.salt)),Buffer.from(o.hash));
-   if(!okCode){o.attempts++;save();
-    return send(res,401,{error:'الرمز غلط',attemptsLeft:OTP_MAX_ATTEMPTS-o.attempts})}
-   db.otp=db.otp.filter(x=>x.phone!==phone);
-   const u=db.users.find(x=>x.phone===phone);
-   if(u){ensure(u);u.lastSeen=now();save();
-    return send(res,200,{token:session(u,b.device),user:meFull(u),existing:true})}
-   const ticket=crypto.randomBytes(24).toString('hex');
-   db.otpTickets=(db.otpTickets||[]).filter(t=>now()<t.expiresAt);
-   db.otpTickets.push({hash:otpHash(ticket,'ticket'),phone,countryCode:cc,expiresAt:now()+10*60*1000});save();
-   return send(res,200,{ok:true,needName:true,ticket,phone})}
-  if(p==='/api/auth/sms/complete'&&req.method==='POST'){const b=await body(req);
-   const name=String(b.name||'').trim();
    if(name.length<2)return send(res,400,{error:'اكتب اسمك'});
-   db.otpTickets=(db.otpTickets||[]).filter(t=>now()<t.expiresAt);
-   const t=db.otpTickets.find(x=>x.hash===otpHash(String(b.ticket||''),'ticket'));
-   if(!t)return send(res,401,{error:'انتهت جلسة التحقق، اطلب رمز SMS من جديد'});
-   if(db.users.some(u=>u.phone===t.phone))return send(res,409,{error:'هذا الرقم عنده حساب، سجّل الدخول برمز SMS'});
-   db.otpTickets=db.otpTickets.filter(x=>x!==t);
-   const u=ensure({id:id(),name,email:'',phone:t.phone,countryCode:t.countryCode,
+   if(!/^\+\d{7,15}$/.test(phone))return send(res,400,{error:'اكتب رقم جوال صحيحًا مع مفتاح الدولة'});
+   if(!validSecret(secret))return send(res,400,{error:'اختر رمزًا سريًا 4 خانات على الأقل'});
+   if(db.users.some(u=>u.phone===phone))return send(res,409,{error:'هذا الرقم عنده حساب، سجّل الدخول برقمك ورمزك السري'});
+   const u=ensure({id:id(),name,email:'',phone,countryCode:cc,
     handle:handle(b.handle||name),bio:'',avatar:'',createdAt:now(),lastSeen:now()});
-   db.users.push(u);save();
+   setSecret(u,secret);db.users.push(u);save();
    return send(res,200,{token:session(u,b.device),user:meFull(u),existing:false})}
-
+  if((p==='/api/login'||p==='/api/auth/login')&&req.method==='POST'){const b=await body(req);
+   const secret=String(b.secret||b.password||'');
+   const{phone}=normPhone(b.countryCode,b.phone);
+   if(!/^\+\d{7,15}$/.test(phone))return send(res,400,{error:'اكتب رقم جوال صحيحًا مع مفتاح الدولة'});
+   const u=db.users.find(x=>x.phone===phone);
+   if(!u||!checkSecret(u,secret))return send(res,401,{error:'الرقم أو الرمز السري غلط'});
+   ensure(u);u.lastSeen=now();save();
+   return send(res,200,{token:session(u,b.device),user:meFull(u),existing:true})}
   const me=auth(req);if(!me)return send(res,401,{error:'سجّل الدخول برقم جوالك أولًا'});
   if(p==='/api/me')return send(res,200,{user:meFull(me)});
   if(p==='/api/logout'&&req.method==='POST'){const t=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
@@ -180,6 +119,9 @@ async function handleChatGh(req,res,pathname){const url=new URL(req.url,'http://
    if(b.email!==undefined){const e=String(b.email).trim().toLowerCase();
     if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return send(res,400,{error:'بريد غير صحيح'});
     if(e&&db.users.some(u=>u.id!==me.id&&u.email===e))return send(res,409,{error:'البريد مستخدم'});me.email=e}
+   if(b.secret!==undefined){if(!checkSecret(me,b.currentSecret))return send(res,401,{error:'رمزك السري الحالي غلط'});
+    if(!validSecret(b.secret))return send(res,400,{error:'اختر رمزًا سريًا 4 خانات على الأقل'});
+    setSecret(me,b.secret)}
    if(b.phone!==undefined){const ph='+'+String(b.phone).replace(/\D/g,'');
     if(!/^\+\d{7,15}$/.test(ph))return send(res,400,{error:'رقم غير صحيح'});
     if(db.users.some(u=>u.id!==me.id&&u.phone===ph))return send(res,409,{error:'الرقم عنده حساب'});me.phone=ph}
@@ -388,4 +330,4 @@ async function handleChatGh(req,res,pathname){const url=new URL(req.url,'http://
  }catch(e){if(e.message==='too_large')return send(res,413,{error:'الملف كبير جدًا'});
   console.error(e);return send(res,400,{error:'طلب غير صالح'})}
 }
-module.exports={handleChatGh,chatGhHealth,flushChatGh:flush,smsConfigured};
+module.exports={handleChatGh,chatGhHealth,flushChatGh:flush};
