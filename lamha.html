@@ -883,7 +883,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <button id="tabFollowing">أتابعهم</button>
       <button id="tabForYou" class="on">لك</button>
     </nav>
-    <span style="display:flex;gap:6px;align-items:center"><button class="coinChip" id="topCoins" aria-label="عملاتي من كبس الفيديو والبث">🪙 0 <small>اليوم 0/100</small></button><button class="liveBadge" id="liveBtn">🔴 بث</button><button class="iconBtn" id="topSearch" aria-label="بحث">⌕</button></span>
+    <span style="display:flex;gap:6px;align-items:center"><button class="coinChip" id="topCoins" aria-label="عملاتي من كبس الفيديو والبث">🪙 0 <small>اليوم 0/100</small></button><button class="iconBtn" id="topRefresh" aria-label="حدّث الفيديوهات">🔄</button><button class="liveBadge" id="liveBtn">🔴 بث</button><button class="iconBtn" id="topSearch" aria-label="بحث">⌕</button></span>
   </header>
 
   <section class="page" id="discoverPage">
@@ -1078,7 +1078,8 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
       <button class="setRow" id="settingsEdit"><span>✏️ تعديل الملف وصورتي</span><span>‹</span></button>
     </div>
     <div class="setGroup">تحديث المنصة الشامل</div>
-    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.129.0 — إعجاب الفيديو صار ينحفظ: ضغطة قلب واحدة إعجاب واحد يبقى أحمر بعد إغلاق التطبيق وتبديل الحساب، وينحفظ على جوالك والخادم</h2>
+    <div class="setCard" id="platformUpdateCard"><h2>✨ لمحة 2.132.0 — الأفضل: تحديث شامل</h2>
+      <p>🏠 الرئيسية بلا شاشة سوداء والفيديوهات الحقيقية تظهر أول ما تدخل (المحفوظة على جوالك فورًا ثم تتحدث من الخادم) مع زر تحديث 🔄 أعلى الشاشة. 👤 حسابك المحفوظ يرجع أول ما تفتح بلا «زائر» وبلا تسجيل جديد. 👁 المشاهدات حقيقية فقط: مرة واحدة لكل حساب/جهاز، ومشاهدتك لمنشورك ما تزيد العدد، والجديد صفر. 👤 حسابك وجلستك دائمة وتبديل 3 حسابات مباشر. ❤️ منشوراتك ومتابعوك وإعجابك محفوظة. 🔎 بحث أشخاص حقيقي. 🔴 بث كامل الشاشة بضيوف وزر إنهاء أحمر ومشاهدين ورد في الشات وهدايا وعملات كبس. 💬 رسائلك محفوظة ما تختفي. ⚙️ إعدادات وخصوصية مثل فيديوهاتك. 👥 قوائم متابعة ونشاط وإشعارات نظام. 🚫 الحظر فقط بعد شكوى ومراجعة ما حصل بين الطرفين وتأكيد محمد، وعلى الحساب المخالف وحده. لا ذكاء داخل لمحة، ولا حسابات أو فيديوهات وهمية، ولا دفع وهمي.</p>
       <p>خادم لمحة خاص بمحمد: كل شيء ينحفظ — الحسابات والصور والمنشورات والفيديوهات والإعجابات والتعليقات والمتابعون والرسائل والشكاوى وسجل الرقابة والبث — وما ينمسح أي شيء إلا إذا حذفه صاحب الحساب بنفسه. جلسة دائمة لا تنتهي: حسابك المحفوظ يدخل مباشرة أول ما تفتح التطبيق، وتبديل 3 حسابات مباشر، وتحت 18 يدخل البث ويطلع ضيفًا وبس فتح البث لمن عمرهم 18 فأكثر، ولا حظر سب إلا بعد شكوى ومراجعة الطرفين وتأكيد محمد.</p>
       <p id="platformUpdateState">اضغط الزر لفحص الخادم الحي الآن ومعرفة وش صار حيًا فعلًا.</p>
       <button class="primary" id="platformUpdateCheck">🔄 افحص الخادم وحدّث كل شيء</button>
@@ -1087,7 +1088,7 @@ html[dir=rtl] .switch.on::after{transform:translateX(-22px)}
     <div class="setList" style="margin-top:14px">
       <button class="setRow" id="settingsLogout"><span>🚪 تسجيل الخروج</span><span>‹</span></button>
     </div>
-    <p style="color:var(--mut);text-align:center">لمحة 2.129.0 — لا حسابات وهمية ولا فيديوهات وهمية</p>
+    <p style="color:var(--mut);text-align:center">لمحة 2.132.0 — الأفضل: لا حسابات وهمية ولا فيديوهات وهمية ولا ذكاء داخل المنصة</p>
   </section>
 
   <section id="chatWrap" aria-label="محادثة خاصة">
@@ -1630,7 +1631,7 @@ const store={
 };
 let profile={name:"زائر",handle:""}; // no account exists until real registration on the server
 /* ===== real server (free Render): people see your posts ===== */
-const API=(location.protocol==="http:"||location.protocol==="https:")?"":"https://sanaa-rp-online.onrender.com";
+const API=(location.protocol==="http:"||location.protocol==="https:")?"":"https://lamha-server.onrender.com";
 let token=store.get("token",null), serverMe=store.get("serverMe",null), authEpoch=0;
 if(token&&serverMe)profile={name:serverMe.name,handle:serverMe.handle};
 /* Mohammed: "ليش يقول لزم تسجيل دخول" while publishing. Cause: the free
@@ -1650,7 +1651,11 @@ function expireSession(expectedToken){
     handle:(serverMe&&serverMe.handle)||profile.handle||"",
     email:(serverMe&&serverMe.email)||store.get("authEmail","")||""});
   token=null;serverMe=null;store.set("token",null);store.set("serverMe",null);
-  profile={name:"زائر",handle:""};
+  /* Mohammed: «ليش كدا مسجل حساب ويقول زائر» — a wiped/redeployed
+     server must never turn his saved account into a visitor. Keep
+     his real name/handle on screen while restore runs. */
+  const _saved=(typeof savedAccount==="function")?savedAccount():null;
+  profile=_saved?{name:_saved.name||_saved.handle,handle:_saved.handle}:{name:"زائر",handle:""};
   try{following=new Set();store.set("following",[])}catch(e){}
   try{updateAuthUI()}catch(e){}
   try{renderProfile()}catch(e){}
@@ -2248,7 +2253,7 @@ function mergeVault(){
   const meHandle=(serverMe&&serverMe.handle)||((typeof savedAccount==="function"&&savedAccount())||{}).handle;
   if(!meHandle||!vaultPosts.length)return 0;
   for(const rec of vaultPosts){const sp=posts.find(p=>vaultMatch(rec,p));
-    if(sp)sp.views=Math.max(sp.views||0,rec.views||0)}
+    if(sp)sp.views=sp.views||0}
   const mine=vaultPosts.filter(r=>r.handle===meHandle);
   const missing=mine.filter(r=>!posts.some(p=>vaultMatch(r,p)));
   if(missing.length){
@@ -2295,7 +2300,7 @@ async function vaultLearn(realPosts){
     if(found){
       const upd=Object.assign({},found,{serverId:p.id,cap:p.cap,tags:p.tags||"",
         edit:p.edit||null,visibility:p.visibility||"public",
-        commentsOff:!!p.commentsOff,pinned:!!p.pinned,views:Math.max(found.views||0,p.views||0),
+        commentsOff:!!p.commentsOff,pinned:!!p.pinned,views:found.views||0,
         mediaBytes:p.mediaBytes||vaultSize(found)});
       if(JSON.stringify(Object.assign({},upd,{blob:undefined,_url:undefined}))!==
          JSON.stringify(Object.assign({},found,{blob:undefined,_url:undefined})))
@@ -2795,16 +2800,13 @@ function toggleSound(){
   updateSoundButtons();
   toast(soundOn?"الصوت شغال 🔊":"الصوت مقفل 🔇");
 }
-const viewed=new Set();
-const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace(".0","")+"م":n>=1e3?(n/1e3).toFixed(1).replace(".0","")+"ألف":n;
-/* Mohammed circled the video views ("مثل كد" / "ليش مشاهدات الفيديو
-   ما تضهر"): his live video had likes+comment but views:0. Causes:
-   own views were excluded, the count was only sent from the feed
-   observer, a failed request was marked viewed forever for the
-   session, and the returned count never updated the grid tile.
-   Now a real play (including the owner watching his own video, once
-   per app opening) counts, failures retry, and ▶ count updates in
-   place on the feed and every grid tile. No fake numbers. */
+/* Mohammed: «المشاهدات وهمية» — his post showed 9 with nobody in
+   the app. Owner plays counted once per opening and every POST
+   incremented. Now owner/local posts never count, each account/device
+   counts once ever (persisted on the phone), and the shown number is
+   exactly the server's recorded unique viewers. New post = real 0. */
+const viewed=new Set(store.get("viewedPosts",[]));
+function lamhaDeviceId(){let d=store.get("lamhaDeviceId","");if(!d){d="dev-"+Math.random().toString(36).slice(2)+Date.now().toString(36);store.set("lamhaDeviceId",d)}return d}
 function paintViews(p){
   $$("#feed .post").forEach(el=>{if(el.dataset.id===p.id){
     const b=el.querySelector(".viewCount b");if(b)b.textContent=fmt(p.views||0)}});
@@ -2812,18 +2814,14 @@ function paintViews(p){
     const b=el.querySelector(".tileViews b");if(b)b.textContent=fmt(p.views||0)}});
 }
 function countView(p){
-  if(!p||currentPage!=="home"||viewed.has(p.id))return;
-  viewed.add(p.id);
-  if(p.localOnly){p.views=(p.views||0)+1;paintViews(p);
-    const rec=vaultPosts.find(r=>r.id===p.vaultId);
-    if(rec)vaultSave(Object.assign({},rec,{views:p.views}));
-    return}
-  if(!p.real){viewed.delete(p.id);return}
-  api("/api/lamha/posts/"+p.id+"/view",{method:"POST",body:"{}"})
-    .then(d=>{p.views=Math.max(p.views||0,d.views||0);paintViews(p);
-      const rec=vaultPosts.find(r=>vaultMatch(r,p));
-      if(rec&&p.mine)vaultSave(Object.assign({},rec,{views:p.views}))})
-    .catch(()=>{viewed.delete(p.id)/* retry on next play/intersection */});
+  if(!p||currentPage!=="home"||p.mine||p.localOnly||!p.real)return;
+  const who=(serverMe&&serverMe.handle)||lamhaDeviceId();
+  const key=who+":"+p.id;
+  if(viewed.has(key))return;
+  viewed.add(key);store.set("viewedPosts",[...viewed].slice(-2000));
+  api("/api/lamha/posts/"+p.id+"/view",{method:"POST",body:JSON.stringify({deviceId:lamhaDeviceId()})})
+    .then(d=>{p.views=d.views||0;paintViews(p);cacheFeed()})
+    .catch(()=>{viewed.delete(key);store.set("viewedPosts",[...viewed].slice(-2000))});
 }
 document.addEventListener("playing",e=>{
   const v=e.target;if(!v||!v.classList||!v.classList.contains("media"))return;
@@ -3705,17 +3703,33 @@ $$("[data-quick-toggle]").forEach(b=>b.onclick=async()=>{
   toast(k==="private"?(mySettings.private?"حسابك صار خاصًا 🔒":"حسابك صار عامًا 🌍"):(mySettings.showActivity!==false?"حالة النشاط شغالة 🟢":"حالة النشاط مقفلة"));
 });
 $("#topSearch").onclick=()=>{showPage("discover");setTimeout(()=>$("#searchInput").focus(),150)};
+$("#topRefresh").onclick=()=>{showPage("home");loadFeed(false)}; /* 2.132.0 visible refresh */
 /* profile: cover, avatar, real stats, bio, highlights, pinned grid (screenshot layout, Lamha identity) */
 let viewing=null; // null = my profile; else public user object from server
 let profilePosts=[], profileReposts=[], ptab="posts";
 function myPublic(){return serverMe&&token?serverMe:null}
 function savedSnapshotUser(){
-  const acc=savedAccount();if(!acc||bannedSavedAccount(acc))return null;
+  let acc=savedAccount();
+  if(!acc){
+    /* Identity remnant (serverMe/profile/lastAccount) with the saved
+       list lost: rebuild the saved account from the phone copy so he
+       is never shown as visitor and restore can run. Explicit logout
+       still means visitor. */
+    if(store.get("explicitLogout",null))return null;
+    const rem=serverMe||store.get("profile",null)||store.get("lastAccount",null)||{};
+    if(rem.handle){
+      acc={name:rem.name||rem.handle,handle:rem.handle,email:rem.email||store.get("authEmail","")||"",
+        token:token||"",restoreSecret:newRestoreSecret(),provider:"password",
+        country:rem.country||"YE",language:rem.language||"ar",me:serverMe||{},profile:null,at:Date.now()};
+      persistSavedAccounts([acc]);store.set("activeSavedHandle",acc.handle);
+    }
+  }
+  if(!acc||bannedSavedAccount(acc))return null;
   const p=acc.profile||{},m=acc.me||{};
   return{name:acc.name||m.name||acc.handle,handle:acc.handle,
     avatar:p.avatar||"",cover:p.cover||"",bio:p.bio||m.bio||"",
     following:m.following||0,friends:m.friends,followers:m.followers||0,
-    likes:m.likes||0,posts:m.posts||0,private:!!m.private,
+    likes:m.likes||0,posts:Math.max(m.posts||0,(typeof uploads!=="undefined"?uploads.length:0)),private:!!m.private,
     googleLinked:!!acc.googleLinked,_restoring:true};
 }
 function renderProfile(){
@@ -3881,7 +3895,7 @@ async function copyText(text,btn,label){
   }catch(e){toast("تعذّر النسخ، انسخه يدويًا: "+text)}}
 $("#shareProfileBtn").onclick=()=>{
   const u=viewing||myPublic();if(!u)return;
-  const link="https://sanaa-rp-online.onrender.com/lamha?u="+encodeURIComponent(u.handle);
+  const link="https://lamha-server.onrender.com/lamha?u="+encodeURIComponent(u.handle);
   const text=u.name+" (@"+u.handle+") على لمحة: "+link;
   if(navigator.share)navigator.share({title:"لمحة",text,url:link}).catch(()=>{});
   else if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>toast("اننسخ رابط الحساب ↗"));
@@ -5053,7 +5067,7 @@ function bindSub(){
    instant route. No AI was added back (Mohammed removed it) and no
    fake auto-reply is shown. If the live server is still old/asleep,
    the report is kept on the phone and re-sent automatically. */
-const LAMHA_APP_VERSION="2.129.0";
+const LAMHA_APP_VERSION="2.132.0";
 let lamhaLastError="";window.addEventListener("error",e=>{lamhaLastError=String((e&&e.message)||"خطأ في التطبيق").slice(0,160)});window.addEventListener("unhandledrejection",e=>{lamhaLastError=String((e&&e.reason&&e.reason.message)||e.reason||"خطأ في التطبيق").slice(0,160)});
 function lamhaDiagnostics(page){return{appVersion:LAMHA_APP_VERSION,page:page||"lamha",platform:(navigator.userAgent||"").slice(0,60),country:(serverMe&&serverMe.country)||"",language:(serverMe&&serverMe.language)||"",online:navigator.onLine?"online":"offline",lastError:lamhaLastError||"لا يوجد خطأ مسجل",screen:(window.innerWidth||0)+"x"+(window.innerHeight||0)}}
 const SUPPORT_CATEGORIES=["مشكلة في الحساب","مشكلة في النشر","مشكلة في الفيديو أو الصوت","مشكلة في البث","مشكلة في الرسائل","اقتراح تحسين","مشكلة ثانية"];
@@ -6518,7 +6532,7 @@ if(name==="analytics"){
           `<button data-anasort="${x[0]}" class="${(window._anaSort||"views")===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>`
         +(top.length?top.map((p,i)=>`<div class="setRow"><span>${i+1}. ${esc((p.cap||"منشور").slice(0,45))}<small>${p.at?new Date(p.at).toLocaleDateString("ar"):""}</small></span><b>▶ ${fmt(p.views||0)} · ♥ ${fmt(p.likes||0)}</b></div>`).join("")
         :`<div class="empty">ما نشرت شي في آخر ${range} أيام.</div>`)
-        +`<p style="color:#8a8b91">أرقام حقيقية من الخادم، لا وهمية. المشاهدة تنحسب عند تشغيل الفيديو مرة في كل فتح للتطبيق.</p>`;
+        +`<p style="color:#8a8b91">أرقام حقيقية من الخادم، لا وهمية. المشاهدة الحقيقية مرة واحدة لكل حساب/جهاز، ومشاهدتك لمنشورك ما تنحسب.</p>`;
     }
     subOpen("📊 التحليلات",body);
     $$("#subBody [data-anatab]").forEach(b=>b.onclick=()=>{window._anaTab=b.dataset.anatab;openSetting("analytics")});
@@ -6820,7 +6834,7 @@ if(name==="blocked"||name==="closeFriends"||name==="muted"){
     else toast("حفظ تسجيل الدخول شغال على جوالك");
     openSetting("security")});
   on("#devicesLogout",()=>{$("#subWrap").classList.remove("open");doLogout()});
-  on("#qrCopy",async()=>{const link="https://sanaa-rp-online.onrender.com/lamha?u="+encodeURIComponent((serverMe&&serverMe.handle)||"");
+  on("#qrCopy",async()=>{const link="https://lamha-server.onrender.com/lamha?u="+encodeURIComponent((serverMe&&serverMe.handle)||"");
     try{await navigator.clipboard.writeText(link);toast("اننسخ رابط حسابك ✓")}catch(e){toast(link)}});
   on("#clearLocal3",()=>{if(!confirm("تمسح بيانات لمحة من هذا الجوال وتسجّل خروجك؟"))return;
     Object.keys(localStorage).filter(k=>k.startsWith("lamha.")).forEach(k=>localStorage.removeItem(k));
@@ -6887,7 +6901,7 @@ $("#closeFriendBtn").onclick=()=>toggleRelation("close");
 $("#muteBtn").onclick=()=>toggleRelation("mute");
 /* ===== share sheet «إرسال إلى» like the video, Lamha identity ===== */
 let sharePost=null;
-function postLink(p){return "https://sanaa-rp-online.onrender.com/lamha?u="+encodeURIComponent(p.handle)}
+function postLink(p){return "https://lamha-server.onrender.com/lamha?u="+encodeURIComponent(p.handle)}
 function openShare(p){
   sharePost=p;
   const accts=realAccounts.filter(a=>!a.mine);
@@ -7396,7 +7410,7 @@ $("#liveBeautyBtn").onclick=()=>{liveFxIdx=liveFxIdx===1?0:1;
   toast(liveFxIdx?"التجميل شغال ✨":"التجميل مقفل")};
 function liveShareLink(){
   const host=(liveState&&liveState.hostHandle)||(serverMe&&serverMe.handle)||"";
-  return "https://sanaa-rp-online.onrender.com/lamha"+(host?"?u="+encodeURIComponent(host):"");
+  return "https://lamha-server.onrender.com/lamha"+(host?"?u="+encodeURIComponent(host):"");
 }
 function shareLiveLink(){
   const link=liveShareLink();
@@ -11059,7 +11073,7 @@ fillGlobalSelects();
 if(!(token&&serverMe)&&hasSavedSession()){const _acc=savedAccount();
   if(_acc&&!bannedSavedAccount(_acc))profile={name:_acc.name||_acc.handle,handle:_acc.handle}}
 updateAuthUI();renderFeed();renderProfile();consumeGoogleReturn();
-if(!(token&&serverMe)&&hasSavedSession())scheduleAccountRestore(300);
+if(!(token&&serverMe)&&(hasSavedSession()||savedSnapshotUser()))scheduleAccountRestore(300);
 setTimeout(()=>{flushChatOutbox(true);restoreChatArchive()},2500);
 loadVault().then(()=>{try{renderFeed(currentId);renderProfile()}catch(e){}});
 if(token&&serverMe)refreshSavedSnapshot();
